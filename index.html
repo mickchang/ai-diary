@@ -127,13 +127,16 @@
       display: flex; justify-content: space-between; align-items: center;
       gap: 6px; flex-wrap: wrap;
     }
+    .live-controls-right {
+      display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+    }
     .live-title {
-      font-size: 0.88rem; font-weight: bold; color: #065f46;
+      font-size: 0.86rem; font-weight: bold; color: #065f46;
       display: flex; align-items: center; gap: 6px;
     }
     .wife-mode .live-title { color: var(--wife-deep); }
     .live-dot {
-      width: 9px; height: 9px; border-radius: 50%; background: #94a3b8; display: inline-block;
+      width: 9px; height: 9px; border-radius: 50%; background: #94a3b8; display: inline-block; flex-shrink: 0;
     }
     .live-dot.on {
       background: #10b981;
@@ -156,6 +159,17 @@
     .wife-mode .voice-select {
       border-color: #fda4af; color: var(--wife-deep);
     }
+    .echo-chip {
+      padding: 4px 8px; font-size: 0.76rem; font-weight: bold; border-radius: 8px;
+      border: 1px solid #6ee7b7; background: #d1fae5; color: #065f46;
+      cursor: pointer; white-space: nowrap;
+    }
+    .wife-mode .echo-chip {
+      border-color: #fda4af; background: #ffe4e6; color: var(--wife-deep);
+    }
+    .echo-chip.off {
+      background: #ffffff; color: var(--muted); border-color: var(--border);
+    }
     .live-meter-wrap {
       height: 6px; background: #d1fae5; border-radius: 999px;
       overflow: hidden; margin-top: 8px; display: none;
@@ -166,7 +180,7 @@
       transition: width 0.08s linear;
     }
     .wife-mode .live-meter-bar { background: var(--wife); }
-    .live-actions { display: flex; gap: 7px; margin-top: 9px; }
+    .live-actions { display: flex; gap: 6px; margin-top: 9px; flex-wrap: wrap; }
     .btn-live-start {
       background: var(--live); color: #fff; width: 100%;
     }
@@ -180,11 +194,14 @@
     .btn-live-mute.muted {
       background: #fee2e2; color: #991b1b; border-color: #fca5a5;
     }
+    .btn-live-interrupt {
+      background: #fef3c7; color: #92400e; border: 1.5px solid #fcd34d; flex: 0.7;
+    }
     .btn-live-stop {
-      background: #ef4444; color: #fff; flex: 0.8;
+      background: #ef4444; color: #fff; flex: 0.75;
     }
     .btn-live-save {
-      background: var(--accent); color: #fff; flex: 1.3;
+      background: var(--accent); color: #fff; flex: 1.2;
     }
 
     /* 工具列與聊天氣泡 */
@@ -258,7 +275,7 @@
     .btn-row { display: flex; gap: 8px; margin-top: 9px; }
     .btn {
       flex: 1; border: none; border-radius: 10px; padding: 11px 8px;
-      font-size: 0.92rem; font-weight: bold; cursor: pointer;
+      font-size: 0.9rem; font-weight: bold; cursor: pointer;
       display: inline-flex; align-items: center; justify-content: center; gap: 4px;
       white-space: nowrap;
     }
@@ -416,13 +433,16 @@
               <span class="live-dot" id="liveDot"></span>
               <span id="liveStatusText">Gemini Live 即時語音通話（免按鍵直接聊）</span>
             </div>
-            <select id="liveVoiceSelect" class="voice-select" onchange="saveLocalConnPrefs()">
-              <option value="Aoede">女聲（溫柔）</option>
-              <option value="Kore">女聲（清晰）</option>
-              <option value="Zephyr">女聲（輕快）</option>
-              <option value="Puck">男聲（親切）</option>
-              <option value="Fenrir">男聲（沉穩）</option>
-            </select>
+            <div class="live-controls-right">
+              <button type="button" class="echo-chip" id="btnAntiEcho" onclick="toggleAntiEcho()" title="開啟後，AI 講話期間會自動隔絕喇叭迴音，講完長段落不中斷">🛡️ 防誤斷：開</button>
+              <select id="liveVoiceSelect" class="voice-select" onchange="saveLocalConnPrefs()">
+                <option value="Aoede">女聲（溫柔）</option>
+                <option value="Kore">女聲（清晰）</option>
+                <option value="Zephyr">女聲（輕快）</option>
+                <option value="Puck">男聲（親切）</option>
+                <option value="Fenrir">男聲（沉穩）</option>
+              </select>
+            </div>
           </div>
 
           <div class="live-meter-wrap" id="liveMeterWrap">
@@ -434,6 +454,7 @@
           </div>
           <div class="live-actions" id="liveActiveActions" style="display:none;">
             <button type="button" class="btn btn-live-mute" id="btnMuteLive" onclick="toggleLiveMute()">🎙️ 收音中</button>
+            <button type="button" class="btn btn-live-interrupt" id="btnInterruptAi" onclick="interruptAiNow()" style="display:none;">✋ 打斷</button>
             <button type="button" class="btn btn-live-stop" onclick="stopLiveCall(false)">⏹️ 掛斷</button>
             <button type="button" class="btn btn-live-save" onclick="stopLiveCall(true)">📖 掛斷並存日記</button>
           </div>
@@ -650,10 +671,11 @@
     const DRAFT_STORAGE_KEY = 'mick_ai_diary_draft_v2';
 
     const itemMap = {};
-    let connConfig = { gasUrl: '', token: '', voice: 'Aoede', mode: 'diary' };
+    let connConfig = { gasUrl: '', token: '', voice: 'Aoede', mode: 'diary', antiEcho: true };
     let appConfig = { categories: [], categoriesText: '', expenseCategoriesText: '', personalProfile: '', customTerms: '', apiKeyRaw: '', liveModel: '' };
     let isConnected = false;
     let chatMode = 'diary';
+    let antiEchoEnabled = true;
     let styleCount = 0;
 
     let chatHistory = [];
@@ -676,6 +698,10 @@
     let liveActive = false;
     let liveReady = false;
     let liveMuted = false;
+    let liveAiGenerating = false;
+    let lastAiActivityAt = 0;
+    let ignoreIncomingAiAudio = false;
+    let playEndCheckTimer = null;
     let micStream = null;
     let micCtx = null;
     let micSource = null;
@@ -693,6 +719,7 @@
       loadLocalConnPrefs();
       restoreDraftLocal();
       applyChatModeUi();
+      updateAntiEchoUi();
       renderChatStream();
 
       if (connConfig.gasUrl && connConfig.token) {
@@ -714,7 +741,27 @@
       });
     });
 
-    // ===== 雙模式切換與外觀同步 =====
+    // ===== 雙模式切換、防誤斷開關與外觀同步 =====
+
+    function toggleAntiEcho() {
+      antiEchoEnabled = !antiEchoEnabled;
+      connConfig.antiEcho = antiEchoEnabled;
+      saveLocalConnPrefs();
+      updateAntiEchoUi();
+      setChatStatus(
+        antiEchoEnabled
+          ? '🛡️ 已開啟「防誤斷保護」：AI 講話期間自動隔絕喇叭迴音，講完自動恢復收音'
+          : '🎙️ 已切換「自由插話模式」：戴耳機時可隨時開口打斷 AI',
+        'ok'
+      );
+    }
+
+    function updateAntiEchoUi() {
+      const btn = document.getElementById('btnAntiEcho');
+      if (!btn) return;
+      btn.textContent = antiEchoEnabled ? '🛡️ 防誤斷：開' : '🎙️ 自由插話';
+      btn.classList.toggle('off', !antiEchoEnabled);
+    }
 
     function switchChatMode(newMode) {
       if (liveActive) {
@@ -786,7 +833,9 @@
         connConfig.token = String(parsed.token || '').trim();
         connConfig.voice = String(parsed.voice || 'Aoede').trim();
         connConfig.mode = (parsed.mode === 'wife') ? 'wife' : 'diary';
+        connConfig.antiEcho = (parsed.antiEcho !== false);
         chatMode = connConfig.mode;
+        antiEchoEnabled = connConfig.antiEcho;
         const vs = document.getElementById('liveVoiceSelect');
         if (vs && connConfig.voice) vs.value = connConfig.voice;
       } catch (e) {}
@@ -796,6 +845,7 @@
       const vs = document.getElementById('liveVoiceSelect');
       if (vs) connConfig.voice = vs.value;
       connConfig.mode = chatMode;
+      connConfig.antiEcho = antiEchoEnabled;
       try {
         localStorage.setItem(CONN_STORAGE_KEY, JSON.stringify(connConfig));
       } catch (e) {}
@@ -829,7 +879,7 @@
       return json.data;
     }
 
-    // ===== Gemini Live 即時雙向語音通話引擎 =====
+    // ===== Gemini Live 即時雙向語音通話引擎（含防迴音誤斷保護） =====
 
     function setLiveUi(active, statusLabel) {
       const dot = document.getElementById('liveDot');
@@ -849,6 +899,45 @@
       document.getElementById('liveVoiceSelect').disabled = active;
       document.getElementById('btnModeDiary').disabled = active;
       document.getElementById('btnModeWife').disabled = active;
+      if (!active) {
+        const btnInt = document.getElementById('btnInterruptAi');
+        if (btnInt) btnInt.style.display = 'none';
+      }
+    }
+
+    function scheduleListeningResumeUi() {
+      if (playEndCheckTimer) clearTimeout(playEndCheckTimer);
+      const remainMs = (playCtx && nextPlayTime > playCtx.currentTime)
+        ? Math.ceil((nextPlayTime - playCtx.currentTime) * 1000) + 520
+        : 520;
+      playEndCheckTimer = setTimeout(() => {
+        if (!liveActive || liveAiGenerating) return;
+        const stillPlaying = Boolean(playCtx && nextPlayTime > 0 && playCtx.currentTime < (nextPlayTime + 0.45));
+        if (stillPlaying) {
+          scheduleListeningResumeUi();
+          return;
+        }
+        const btnInt = document.getElementById('btnInterruptAi');
+        if (btnInt) btnInt.style.display = 'none';
+        const isWife = (chatMode === 'wife');
+        setLiveUi(true, isWife ? '❤️ 聆聽中，輪到你說了' : '🟢 聆聽中，輪到你說了');
+      }, remainMs);
+    }
+
+    function interruptAiNow() {
+      if (!liveActive) return;
+      const wasGenerating = liveAiGenerating;
+      liveAiGenerating = false;
+      flushLivePlayback();
+      commitLiveBuffers();
+      if (wasGenerating) {
+        ignoreIncomingAiAudio = true;
+        setTimeout(() => { ignoreIncomingAiAudio = false; }, 2200);
+      }
+      const btnInt = document.getElementById('btnInterruptAi');
+      if (btnInt) btnInt.style.display = 'none';
+      const isWife = (chatMode === 'wife');
+      setLiveUi(true, isWife ? '❤️ 已中斷，請直接開口說...' : '🟢 已中斷，請直接開口說...');
     }
 
     async function startLiveCall() {
@@ -886,6 +975,9 @@
         liveActive = true;
         liveReady = false;
         liveMuted = false;
+        liveAiGenerating = false;
+        lastAiActivityAt = 0;
+        ignoreIncomingAiAudio = false;
         liveUserBuf = '';
         liveAiBuf = '';
         updateMuteButton();
@@ -928,7 +1020,12 @@
               liveReady = true;
               startMicStreaming();
               setLiveUi(true, isWife ? '❤️ 已接通！可以直接開口跟老婆說話了' : '🟢 已接通！直接開口聊天或報買菜金額即可');
-              setChatStatus('🎙️ Live 通話進行中（戴耳機或直接擴音都可隨時插話）', 'ok');
+              setChatStatus(
+                antiEchoEnabled
+                  ? '🛡️ 防誤斷保護運作中：對方說完長段落後會自動恢復收音，不會被擴音打斷'
+                  : '🎙️ 自由插話模式運作中（建議配戴耳機避免喇叭迴音打斷）',
+                'ok'
+              );
               return;
             }
 
@@ -936,9 +1033,14 @@
               const sc = msg.serverContent;
 
               if (sc.interrupted) {
+                liveAiGenerating = false;
+                ignoreIncomingAiAudio = false;
                 flushLivePlayback();
                 commitLiveBuffers();
+                const btnInt = document.getElementById('btnInterruptAi');
+                if (btnInt) btnInt.style.display = 'none';
                 setLiveUi(true, isWife ? '❤️ 老婆在聽你說...' : '🟢 聆聽中...');
+                setChatStatus('⚡ 偵測到環境音或插話，上一段語音已中斷（未戴耳機建議開啟「🛡️ 防誤斷」）', '');
               }
 
               if (sc.inputTranscription && sc.inputTranscription.text) {
@@ -951,18 +1053,33 @@
               }
 
               if (sc.outputTranscription && sc.outputTranscription.text) {
-                if (liveUserBuf.trim()) {
-                  chatHistory.push({ role: 'user', text: liveUserBuf.trim() });
-                  liveUserBuf = '';
+                if (!ignoreIncomingAiAudio) {
+                  liveAiGenerating = true;
+                  lastAiActivityAt = Date.now();
+                  if (liveUserBuf.trim()) {
+                    chatHistory.push({ role: 'user', text: liveUserBuf.trim() });
+                    liveUserBuf = '';
+                  }
+                  liveAiBuf += sc.outputTranscription.text;
+                  renderChatStream();
                 }
-                liveAiBuf += sc.outputTranscription.text;
-                renderChatStream();
               }
 
               if (sc.modelTurn && Array.isArray(sc.modelTurn.parts)) {
                 sc.modelTurn.parts.forEach(part => {
                   if (part.inlineData && part.inlineData.data && String(part.inlineData.mimeType || '').startsWith('audio/pcm')) {
-                    setLiveUi(true, isWife ? '🗣️ 老婆回應中...' : '🗣️ AI 夥伴回應中...');
+                    if (ignoreIncomingAiAudio) return;
+                    liveAiGenerating = true;
+                    lastAiActivityAt = Date.now();
+                    if (playEndCheckTimer) clearTimeout(playEndCheckTimer);
+                    const btnInt = document.getElementById('btnInterruptAi');
+                    if (btnInt && antiEchoEnabled) btnInt.style.display = 'inline-flex';
+                    setLiveUi(
+                      true,
+                      isWife
+                        ? (antiEchoEnabled ? '🗣️ 老婆回應中（講完自動換你說）' : '🗣️ 老婆回應中...')
+                        : (antiEchoEnabled ? '🗣️ AI 回應中（講完自動換你說）' : '🗣️ AI 夥伴回應中...')
+                    );
                     const rateMatch = String(part.inlineData.mimeType).match(/rate=(\d+)/);
                     const sampleRate = rateMatch ? Number(rateMatch[1]) : 24000;
                     schedulePcmPlayback(part.inlineData.data, sampleRate);
@@ -971,8 +1088,10 @@
               }
 
               if (sc.turnComplete) {
+                liveAiGenerating = false;
+                ignoreIncomingAiAudio = false;
                 commitLiveBuffers();
-                setLiveUi(true, isWife ? '❤️ 聆聽中，請繼續說或按掛斷' : '🟢 聆聽中，請繼續說或按「掛斷並存日記」');
+                scheduleListeningResumeUi();
               }
             }
           } catch (parseErr) {
@@ -1017,17 +1136,30 @@
         if (!liveActive || !liveReady || !liveWs || liveWs.readyState !== WebSocket.OPEN) return;
         const inputData = ev.inputBuffer.getChannelData(0);
 
+        // 安全防卡死：若超過 4 秒未收到 AI 新封包則解除生成中標記
+        if (liveAiGenerating && lastAiActivityAt > 0 && (Date.now() - lastAiActivityAt > 4000)) {
+          liveAiGenerating = false;
+        }
+
+        const isPlayCtxPlaying = Boolean(playCtx && nextPlayTime > 0 && playCtx.currentTime < (nextPlayTime + 0.5));
+        const isAiBusy = liveAiGenerating || isPlayCtxPlaying;
+        const shouldGateEcho = antiEchoEnabled && isAiBusy;
+
         let sumSq = 0;
         for (let i = 0; i < inputData.length; i += 4) {
           sumSq += inputData[i] * inputData[i];
         }
         const rms = Math.sqrt(sumSq / (inputData.length / 4));
-        const pct = liveMuted ? 0 : Math.min(100, Math.max(4, Math.round(rms * 380)));
+        const pct = (liveMuted || shouldGateEcho) ? 0 : Math.min(100, Math.max(4, Math.round(rms * 380)));
         if (meterBar) meterBar.style.width = pct + '%';
 
         if (liveMuted) return;
 
-        const pcm16 = downsampleTo16k(inputData, inputRate);
+        // 防誤斷開啟且 AI 正在講話時，送出純靜音 PCM 保持連線並徹底杜絕喇叭迴音誤插話
+        const pcm16 = shouldGateEcho
+          ? new Int16Array(Math.max(1, Math.floor(inputData.length * 16000 / inputRate)))
+          : downsampleTo16k(inputData, inputRate);
+
         const b64 = int16ToBase64(pcm16);
         try {
           liveWs.send(JSON.stringify({
@@ -1111,7 +1243,7 @@
       src.connect(playCtx.destination);
 
       const now = playCtx.currentTime;
-      const startAt = Math.max(now + 0.015, nextPlayTime);
+      const startAt = Math.max(now + 0.045, nextPlayTime);
       src.start(startAt);
       nextPlayTime = startAt + audioBuf.duration;
 
@@ -1162,6 +1294,12 @@
     function cleanupLiveResources() {
       liveActive = false;
       liveReady = false;
+      liveAiGenerating = false;
+      ignoreIncomingAiAudio = false;
+      if (playEndCheckTimer) {
+        clearTimeout(playEndCheckTimer);
+        playEndCheckTimer = null;
+      }
       commitLiveBuffers();
       flushLivePlayback();
 
