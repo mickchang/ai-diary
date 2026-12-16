@@ -866,14 +866,187 @@
       toolLabel.style.color = isWife ? '#9f1239' : '#78350f';
 
       if (styleCount > 0) {
-        hintEl.textContent = `💌 已同步試算表「語氣範本」共 ${styleCount} 筆真實口吻（隨時改試算表立刻生效）`; } else { hintEl.textContent = '💌 老婆模式已就緒：可於試算表「語氣範本」分頁貼上真實對話讓語氣更貼近'; } updateTurnButtonVisual(); }  function getActiveGreeting() { return chatMode === 'wife' ? wifeGreeting : defaultGreeting; }  // ===== 本機連線設定與 GAS API 呼叫封裝 =====  function loadLocalConnPrefs() { try { const raw = localStorage.getItem(CONN_STORAGE_KEY); if (!raw) return; const parsed = JSON.parse(raw); connConfig.gasUrl = String(parsed.gasUrl \vert{}\vert{} '').trim(); connConfig.token = String(parsed.token \vert{}\vert{} '').trim(); connConfig.voice = String(parsed.voice \vert{}\vert{} 'Aoede').trim(); connConfig.mode = (parsed.mode === 'wife') ? 'wife' : 'diary'; connConfig.turnMode = (parsed.turnMode === 'auto') ? 'auto' : 'manual'; chatMode = connConfig.mode; turnMode = connConfig.turnMode; const vs = document.getElementById('liveVoiceSelect'); if (vs && connConfig.voice) vs.value = connConfig.voice; } catch (e) {} }  function saveLocalConnPrefs() { const vs = document.getElementById('liveVoiceSelect'); if (vs) connConfig.voice = vs.value; connConfig.mode = chatMode; connConfig.turnMode = turnMode; try { localStorage.setItem(CONN_STORAGE_KEY, JSON.stringify(connConfig)); } catch (e) {} }  async function callGas(action, payload) { if (!connConfig.gasUrl \vert{}\vert{} !connConfig.token) { openSettings(); throw new Error('請先設定 GAS 部署網址與專屬連線密碼'); } const res = await fetch(connConfig.gasUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ token: connConfig.token, action: action, payload: payload \vert{}\vert{} {} }), redirect: 'follow' }); const text = await res.text(); let json; try { json = JSON.parse(text); } catch (e) { throw new Error('後端回傳異常，請確認 GAS 部署權限已設為「所有人」且網址以 /exec 結尾'); } if (!json.ok) { throw new Error(json.error \vert{}\vert{} '後端處理失敗'); } return json.data; }  // ===== Gemini Live 即時語音引擎（支援「我講完了，換老婆回答」獨立按鍵） =====  function isAudioPlayingNow() { return Boolean(playCtx && nextPlayTime > 0 && playCtx.currentTime < (nextPlayTime + 0.15)); }  function setLiveUi(active, statusLabel) { const dot = document.getElementById('liveDot'); const txt = document.getElementById('liveStatusText'); const meter = document.getElementById('liveMeterWrap'); const turnWrap = document.getElementById('liveTurnWrap'); const idleBox = document.getElementById('liveIdleActions'); const actBox = document.getElementById('liveActiveActions'); const defaultIdleTxt = chatMode === 'wife' ? '老婆即時語音通話' : 'Gemini Live 即時語音通話';  dot.classList.toggle('on', active); txt.textContent = statusLabel \vert{}\vert{} (active ? '通話中...' : defaultIdleTxt); meter.style.display = active ? 'block' : 'none'; turnWrap.style.display = (active && liveReady) ? 'block' : 'none'; idleBox.style.display = active ? 'none' : 'flex'; actBox.style.display = active ? 'flex' : 'none'; document.getElementById('liveVoiceSelect').disabled = active; document.getElementById('btnTurnMode').disabled = active; document.getElementById('btnModeDiary').disabled = active; document.getElementById('btnModeWife').disabled = active; updateTurnButtonVisual(); }  function updateTurnButtonVisual() { const btn = document.getElementById('btnLiveTurn'); if (!btn) return; const isWife = (chatMode === 'wife'); const partnerName = isWife ? '老婆' : 'AI ';  btn.classList.remove('state-waiting', 'state-speaking');  if (!liveActive \vert{}\vert{} !liveReady) { btn.disabled = true; btn.textContent = `🗣️ 我講完了，換${partnerName}回答`;
+        hintEl.textContent = `💌 已同步試算表「語氣範本」共 ${styleCount} 筆真實口吻（隨時改試算表立刻生效）`;
+      } else {
+        hintEl.textContent = '💌 老婆模式已就緒：可於試算表「語氣範本」分頁貼上真實對話讓語氣更貼近';
+      }
+      updateTurnButtonVisual();
+    }
+
+    function getActiveGreeting() {
+      return chatMode === 'wife' ? wifeGreeting : defaultGreeting;
+    }
+
+    // ===== 本機連線設定與 GAS API 呼叫封裝 =====
+
+    function loadLocalConnPrefs() {
+      try {
+        const raw = localStorage.getItem(CONN_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        connConfig.gasUrl = String(parsed.gasUrl || '').trim();
+        connConfig.token = String(parsed.token || '').trim();
+        connConfig.voice = String(parsed.voice || 'Aoede').trim();
+        connConfig.mode = (parsed.mode === 'wife') ? 'wife' : 'diary';
+        connConfig.turnMode = (parsed.turnMode === 'auto') ? 'auto' : 'manual';
+        chatMode = connConfig.mode;
+        turnMode = connConfig.turnMode;
+        const vs = document.getElementById('liveVoiceSelect');
+        if (vs && connConfig.voice) vs.value = connConfig.voice;
+      } catch (e) {}
+    }
+
+    function saveLocalConnPrefs() {
+      const vs = document.getElementById('liveVoiceSelect');
+      if (vs) connConfig.voice = vs.value;
+      connConfig.mode = chatMode;
+      connConfig.turnMode = turnMode;
+      try {
+        localStorage.setItem(CONN_STORAGE_KEY, JSON.stringify(connConfig));
+      } catch (e) {}
+    }
+
+    async function callGas(action, payload) {
+      if (!connConfig.gasUrl || !connConfig.token) {
+        openSettings();
+        throw new Error('請先設定 GAS 部署網址與專屬連線密碼');
+      }
+      const res = await fetch(connConfig.gasUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          token: connConfig.token,
+          action: action,
+          payload: payload || {}
+        }),
+        redirect: 'follow'
+      });
+      const text = await res.text();
+      let json;
+      try {
+        json = JSON.parse(text);
+      } catch (e) {
+        throw new Error('後端回傳異常，請確認 GAS 部署權限已設為「所有人」且網址以 /exec 結尾');
+      }
+      if (!json.ok) {
+        throw new Error(json.error || '後端處理失敗');
+      }
+      return json.data;
+    }
+
+    // ===== Gemini Live 即時語音引擎（支援「我講完了，換老婆回答」獨立按鍵） =====
+
+    function isAudioPlayingNow() {
+      return Boolean(playCtx && nextPlayTime > 0 && playCtx.currentTime < (nextPlayTime + 0.15));
+    }
+
+    function setLiveUi(active, statusLabel) {
+      const dot = document.getElementById('liveDot');
+      const txt = document.getElementById('liveStatusText');
+      const meter = document.getElementById('liveMeterWrap');
+      const turnWrap = document.getElementById('liveTurnWrap');
+      const idleBox = document.getElementById('liveIdleActions');
+      const actBox = document.getElementById('liveActiveActions');
+      const defaultIdleTxt = chatMode === 'wife'
+        ? '老婆即時語音通話'
+        : 'Gemini Live 即時語音通話';
+
+      dot.classList.toggle('on', active);
+      txt.textContent = statusLabel || (active ? '通話中...' : defaultIdleTxt);
+      meter.style.display = active ? 'block' : 'none';
+      turnWrap.style.display = (active && liveReady) ? 'block' : 'none';
+      idleBox.style.display = active ? 'none' : 'flex';
+      actBox.style.display = active ? 'flex' : 'none';
+      document.getElementById('liveVoiceSelect').disabled = active;
+      document.getElementById('btnTurnMode').disabled = active;
+      document.getElementById('btnModeDiary').disabled = active;
+      document.getElementById('btnModeWife').disabled = active;
+      updateTurnButtonVisual();
+    }
+
+    function updateTurnButtonVisual() {
+      const btn = document.getElementById('btnLiveTurn');
+      if (!btn) return;
+      const isWife = (chatMode === 'wife');
+      const partnerName = isWife ? '老婆' : 'AI ';
+
+      btn.classList.remove('state-waiting', 'state-speaking');
+
+      if (!liveActive || !liveReady) {
+        btn.disabled = true;
+        btn.textContent = `🗣️ 我講完了，換${partnerName}回答`;
         return;
       }
 
       if (finishingTurn || waitingForAiReply) {
         btn.disabled = true;
         btn.classList.add('state-waiting');
-        btn.textContent = `⏳ 正請${partnerName}立刻回答...`; return; }  if (liveAiGenerating \vert{}\vert{} isAudioPlayingNow()) { btn.disabled = false; btn.classList.add('state-speaking'); btn.textContent = '✋ 打斷，換我說'; return; }  btn.disabled = false; btn.textContent = isWife ? '❤️ 我講完了，換老婆回答' : '🗣️ 我講完了，換 AI 回答'; }  function openUserTurn() { if (!liveActive \vert{}\vert{} !liveReady \vert{}\vert{} !liveWs \vert{}\vert{} liveWs.readyState !== WebSocket.OPEN) return; if (replyWatchdogTimer) { clearTimeout(replyWatchdogTimer); replyWatchdogTimer = null; } finishingTurn = false; waitingForAiReply = false; liveAiGenerating = false; userTurnOpen = true;  if (turnMode === 'manual') { try { liveWs.send(JSON.stringify({ realtimeInput: { activityStart: {} } })); } catch (e) {} }  const isWife = (chatMode === 'wife'); setLiveUi( true, turnMode === 'manual' ? (isWife ? '❤️ 輪到你說了（講完按下方大按鈕）' : '🟢 輪到你說了（講完按下方大按鈕）') : (isWife ? '❤️ 聆聽中，直接開口說話即可' : '🟢 聆聽中，直接開口說話即可') ); updateTurnButtonVisual(); }  function handleTurnButtonClick() { if (!liveActive \vert{}\vert{} !liveReady \vert{}\vert{} !liveWs \vert{}\vert{} liveWs.readyState !== WebSocket.OPEN) return; if (finishingTurn \vert{}\vert{} waitingForAiReply) return;  // 若對方正在講話，按一下直接打斷並立刻開麥換我說 if (liveAiGenerating \vert{}\vert{} isAudioPlayingNow()) { interruptAiNow(); return; }  // 否則代表使用者剛講完，立刻觸發對方回答 triggerAiReplyNow(); }  function triggerAiReplyNow() { if (!liveActive \vert{}\vert{} !liveReady \vert{}\vert{} !liveWs \vert{}\vert{} liveWs.readyState !== WebSocket.OPEN) return; if (finishingTurn \vert{}\vert{} waitingForAiReply) return;  const isWife = (chatMode === 'wife'); const partnerName = isWife ? '老婆' : 'AI';  finishingTurn = true; updateTurnButtonVisual(); setLiveUi(true, `⏳ 正在傳送，請${partnerName}回答...`);
+        btn.textContent = `⏳ 正請${partnerName}立刻回答...`;
+        return;
+      }
+
+      if (liveAiGenerating || isAudioPlayingNow()) {
+        btn.disabled = false;
+        btn.classList.add('state-speaking');
+        btn.textContent = '✋ 打斷，換我說';
+        return;
+      }
+
+      btn.disabled = false;
+      btn.textContent = isWife ? '❤️ 我講完了，換老婆回答' : '🗣️ 我講完了，換 AI 回答';
+    }
+
+    function openUserTurn() {
+      if (!liveActive || !liveReady || !liveWs || liveWs.readyState !== WebSocket.OPEN) return;
+      if (replyWatchdogTimer) {
+        clearTimeout(replyWatchdogTimer);
+        replyWatchdogTimer = null;
+      }
+      finishingTurn = false;
+      waitingForAiReply = false;
+      liveAiGenerating = false;
+      userTurnOpen = true;
+
+      if (turnMode === 'manual') {
+        try {
+          liveWs.send(JSON.stringify({ realtimeInput: { activityStart: {} } }));
+        } catch (e) {}
+      }
+
+      const isWife = (chatMode === 'wife');
+      setLiveUi(
+        true,
+        turnMode === 'manual'
+          ? (isWife ? '❤️ 輪到你說了（講完按下方大按鈕）' : '🟢 輪到你說了（講完按下方大按鈕）')
+          : (isWife ? '❤️ 聆聽中，直接開口說話即可' : '🟢 聆聽中，直接開口說話即可')
+      );
+      updateTurnButtonVisual();
+    }
+
+    function handleTurnButtonClick() {
+      if (!liveActive || !liveReady || !liveWs || liveWs.readyState !== WebSocket.OPEN) return;
+      if (finishingTurn || waitingForAiReply) return;
+
+      // 若對方正在講話，按一下直接打斷並立刻開麥換我說
+      if (liveAiGenerating || isAudioPlayingNow()) {
+        interruptAiNow();
+        return;
+      }
+
+      // 否則代表使用者剛講完，立刻觸發對方回答
+      triggerAiReplyNow();
+    }
+
+    function triggerAiReplyNow() {
+      if (!liveActive || !liveReady || !liveWs || liveWs.readyState !== WebSocket.OPEN) return;
+      if (finishingTurn || waitingForAiReply) return;
+
+      const isWife = (chatMode === 'wife');
+      const partnerName = isWife ? '老婆' : 'AI';
+
+      finishingTurn = true;
+      updateTurnButtonVisual();
+      setLiveUi(true, `⏳ 正在傳送，請${partnerName}回答...`);
 
       // 保留 150ms 尾音收錄，避免按下按鈕瞬間切掉最後一個字
       if (finishTurnTimer) clearTimeout(finishTurnTimer);
@@ -1156,7 +1329,8 @@
           const wasActive = liveActive;
           cleanupLiveResources();
           if (wasActive) {
-            const detail = ev.reason ? `（${ev.code}:${ev.reason}）` : (ev.code ? `（代碼 ${ev.code}）` : ''); setChatStatus(`📞 Live 通話已結束${detail}，對話內容已保留，如需保存可按「📖 聊完存日記」`, '');
+            const detail = ev.reason ? `（${ev.code}: ${ev.reason}）` : (ev.code ? `（代碼 ${ev.code}）` : '');
+            setChatStatus(`📞 Live 通話已結束${detail}，對話內容已保留，如需保存可按「📖 聊完存日記」`, '');
           }
         };
 
@@ -1754,4 +1928,349 @@
       } else {
         sheetSec.style.display = 'none';
       }
-      document.getElementById('
+      document.getElementById('settingsModal').classList.add('open');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    async function submitSettings() {
+      const url = document.getElementById('cfgGasUrl').value.trim();
+      const token = document.getElementById('cfgAccessToken').value.trim();
+      if (!url || !token) {
+        alert('請先填入 GAS 部署網址與連線密碼');
+        return;
+      }
+
+      const btn = document.getElementById('btnSaveCfg');
+      btn.disabled = true;
+      connConfig.gasUrl = url;
+      connConfig.token = token;
+      saveLocalConnPrefs();
+
+      try {
+        if (isConnected && document.getElementById('sheetConfigSection').style.display === 'block') {
+          await callGas('saveAppConfig', {
+            apiKey: document.getElementById('cfgApiKey').value,
+            liveModel: document.getElementById('cfgLiveModel').value,
+            personalProfile: document.getElementById('cfgProfile').value,
+            categoriesText: document.getElementById('cfgCategories').value,
+            expenseCategoriesText: document.getElementById('cfgExpenseCategories').value,
+            customTerms: document.getElementById('cfgTerms').value
+          });
+        }
+        closeModal('settingsModal');
+        setChatStatus('✅ 設定已儲存並同步試算表', 'ok');
+        await loadInit();
+      } catch (err) {
+        alert('連線或儲存設定失敗：' + err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function handleSendChat() {
+      const inputEl = document.getElementById('chatInput');
+      const text = inputEl.value.trim();
+      if (!text) {
+        setChatStatus('請先說些話或輸入文字喔', 'err');
+        return;
+      }
+      if (ttsEnabled) unlockAudioPlayer();
+      if (wakeLockEnabled) ensureWakeLockActive();
+
+      chatHistory.push({ role: 'user', text: text });
+      inputEl.value = '';
+      saveDraftLocal();
+      renderChatStream();
+
+      const payloadHistory = chatHistory.map(m => ({ role: m.role, text: m.text }));
+      setChatBusy(true);
+      setChatStatus(chatMode === 'wife' ? '❤️ 老婆正在回你...' : '⏳ AI 夥伴正在思考並核對帳本...', '');
+
+      try {
+        const res = await callGas('chatWithDiaryAI', { chatHistory: payloadHistory, mode: chatMode });
+        chatHistory.push({ role: 'model', text: res.reply });
+        saveDraftLocal();
+        renderChatStream();
+        playAudioChunks(res.audioChunks, res.reply, false);
+
+        if (res.readyToSave) {
+          setChatStatus('⏳ 收到！正在幫你整理並寫進日記本...', '');
+          await runSaveConversation();
+        } else {
+          setChatStatus(
+            chatMode === 'wife'
+              ? '❤️ 可繼續聊，想把這段對話留成日記再按右邊「📖 聊完存日記」'
+              : '💬 可繼續回覆，或按右邊「📖 聊完存日記」寫入總表',
+            ''
+          );
+        }
+      } catch (err) {
+        setChatStatus(`❌ 對話失敗：${err.message}（內容已保留，可重試）`, 'err');
+      } finally {
+        setChatBusy(false);
+      }
+    }
+
+    function handleFinishAndSave() {
+      if (liveActive) {
+        stopLiveCall(true);
+        return;
+      }
+      const inputEl = document.getElementById('chatInput');
+      const pendingText = inputEl.value.trim();
+      if (pendingText) {
+        chatHistory.push({ role: 'user', text: pendingText });
+        inputEl.value = '';
+        saveDraftLocal();
+        renderChatStream();
+      }
+      if (chatHistory.length === 0) {
+        setChatStatus('請先說點什麼再存入日記喔', 'err');
+        return;
+      }
+      if (ttsEnabled) unlockAudioPlayer();
+      runSaveConversation();
+    }
+
+    async function runSaveConversation() {
+      const payloadHistory = chatHistory.map(m => ({ role: m.role, text: m.text }));
+      setChatBusy(true);
+      setChatStatus('⏳ Gemini 正在自動拆篇分類、判讀心情並同步記帳明細...', '');
+
+      try {
+        const res = await callGas('saveConversationToDiary', { chatHistory: payloadHistory });
+        const n = res.entries.length;
+        const cats = res.entries.map(e => `${e.category}(${e.mood})`).join('、');
+        const expCount = (res.expenses || []).length;
+        const expNote = expCount > 0 ? `｜💰 同步記帳 ${expCount} 筆（$${Number(res.expenseTotal || 0).toLocaleString()}）` : '';
+
+        chatHistory = [];
+        clearDraftLocal();
+        renderChatStream();
+        setChatStatus(`✅ 已寫入日記本（共 ${n} 篇：${cats}${expNote}）`, 'ok');
+        playAudioChunks(res.confirmAudioChunks, '已經幫你整理並寫進今天的日記本囉！', false);
+        loadInit();
+      } catch (err) {
+        setChatStatus(`❌ 存檔失敗：${err.message}（對話已完整保留，可再按一次重試或按免對話直接存）`, 'err');
+      } finally {
+        setChatBusy(false);
+      }
+    }
+
+    async function handleQuickRawSave() {
+      const inputEl = document.getElementById('chatInput');
+      let text = inputEl.value.trim();
+      if (!text && chatHistory.length > 0) {
+        text = chatHistory.filter(m => m.role === 'user').map(m => m.text).join('\n');
+      }
+      if (!text) {
+        setChatStatus('請先在輸入框說出或輸入想直接存的文字', 'err');
+        return;
+      }
+      setChatBusy(true);
+      setChatStatus('⏳ 正在快速寫入原稿至日記本...', '');
+      try {
+        const res = await callGas('saveQuickDiary', { rawText: text, useAI: false });
+        inputEl.value = '';
+        chatHistory = [];
+        clearDraftLocal();
+        renderChatStream();
+        const e = res.entries[0];
+        setChatStatus(`✅ 已快速存檔原稿（${e.year}/${e.month}/${e.day} ${e.time}）`, 'ok');
+        loadInit();
+      } catch (err) {
+        setChatStatus(`❌ 快速存檔失敗：${err.message}`, 'err');
+      } finally {
+        setChatBusy(false);
+      }
+    }
+
+    async function handleSearch(mode) {
+      lastSearchMode = mode;
+      const params = {
+        mode: mode,
+        query: document.getElementById('sQuery').value.trim(),
+        year: document.getElementById('sYear').value,
+        category: document.getElementById('sCategory').value,
+        mood: document.getElementById('sMood').value
+      };
+      const meta = document.getElementById('searchMeta');
+      setSearchBusy(true);
+      meta.textContent = mode === 'ai_text' ? '⏳ AI 正在翻找歷年日記記憶...' : '⏳ 搜尋中...';
+      try {
+        const data = await callGas('searchDiaryLogs', params);
+        const tags = (data.keywords || []).map(k => `<span class="kw-tag">#${escapeHtml(k)}</span>`).join('');
+        meta.innerHTML = `檢索詞：${tags || '依下拉條件篩選'}（共找到 ${data.results.length} 篇）`;
+        renderCards('searchResults', data.results, data.keywords || []);
+      } catch (err) {
+        meta.textContent = `❌ 搜尋失敗：${err.message}`;
+      } finally {
+        setSearchBusy(false);
+      }
+    }
+
+    function renderCards(containerId, list, keywords) {
+      const el = document.getElementById(containerId);
+      if (!list || list.length === 0) {
+        el.innerHTML = '<div class="empty">目前還沒有符合條件的日記</div>';
+        return;
+      }
+      list.forEach(item => { itemMap[item.row] = item; });
+      el.innerHTML = list.map(item => `
+        <div class="card">
+          <div class="card-top">
+            <span class="card-date">${escapeHtml(item.year)}/${escapeHtml(item.month)}/${escapeHtml(item.day)} (週${escapeHtml(item.weekday)}) ${escapeHtml(item.time)}</span>
+            <div class="badges">
+              <span class="cat-tag">${escapeHtml(item.category)}</span>
+              <span class="mood-tag">${escapeHtml(item.mood)}</span>
+              ${item.target ? `<span class="target-tag">${escapeHtml(item.target)}</span>` : ''}
+            </div>
+          </div>
+          <div class="card-title">${highlightText(item.title, keywords)}</div>
+          <div class="card-body">${highlightText(item.content, keywords)}</div>
+          ${item.aiNote ? `<div class="ai-note-box">💛 ${escapeHtml(item.aiNote)}</div>` : ''}
+          <div class="card-foot">
+            <button class="mini-btn" onclick="openEditModal(${item.row})">微調</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openEditModal(row) {
+      const item = itemMap[row];
+      if (!item) return;
+      editingRow = row;
+      document.getElementById('editCategory').value = item.category;
+
+      const moodSel = document.getElementById('editMood');
+      if (!Array.from(moodSel.options).some(o => o.value === item.mood)) {
+        const opt = document.createElement('option');
+        opt.value = item.mood;
+        opt.textContent = item.mood;
+        moodSel.appendChild(opt);
+      }
+      moodSel.value = item.mood;
+
+      document.getElementById('editTarget').value = item.target;
+      document.getElementById('editTitle').value = item.title;
+      document.getElementById('editContent').value = item.content;
+      document.getElementById('editAiNote').value = item.aiNote;
+      document.getElementById('editModal').classList.add('open');
+    }
+
+    async function submitEdit() {
+      const btn = document.getElementById('btnSaveEdit');
+      btn.disabled = true;
+      try {
+        await callGas('updateDiaryEntry', {
+          row: editingRow,
+          category: document.getElementById('editCategory').value,
+          mood: document.getElementById('editMood').value,
+          target: document.getElementById('editTarget').value,
+          title: document.getElementById('editTitle').value,
+          content: document.getElementById('editContent').value,
+          aiNote: document.getElementById('editAiNote').value
+        });
+        closeModal('editModal');
+        await loadInit();
+        if (document.getElementById('panelSearch').classList.contains('active') && lastSearchMode) {
+          handleSearch(lastSearchMode);
+        }
+      } catch (err) {
+        alert('更新失敗：' + err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function toggleRangeInputs() {
+      const val = document.getElementById('rRangeType').value;
+      document.getElementById('monthRow').style.display = (val === 'month') ? 'block' : 'none';
+      document.getElementById('customDateRow').style.display = (val === 'custom') ? 'grid' : 'none';
+    }
+
+    async function handleGenerateReport() {
+      const btn = document.getElementById('btnGenReport');
+      const status = document.getElementById('reportStatus');
+      btn.disabled = true;
+      status.className = 'status-msg';
+      status.textContent = '⏳ AI 正在翻閱這段時間的日記、心情與記帳明細...';
+
+      try {
+        const res = await callGas('generateDiarySummary', {
+          rangeType: document.getElementById('rRangeType').value,
+          category: document.getElementById('rCategory').value,
+          targetMonth: document.getElementById('rTargetMonth').value,
+          startDate: document.getElementById('rStartDate').value,
+          endDate: document.getElementById('rEndDate').value,
+          target: document.getElementById('rTarget').value
+        });
+        status.textContent = '';
+        document.getElementById('reportOutput').style.display = 'block';
+        document.getElementById('reportRangeTitle').textContent = res.rangeLabel;
+        document.getElementById('reportTotalCount').textContent = `共 ${res.totalCount} 篇`;
+
+        const expBox = document.getElementById('reportExpBox');
+        if (res.expenseCount > 0) {
+          expBox.style.display = 'block';
+          document.getElementById('reportExpTotal').textContent = `共 ${res.expenseCount} 筆｜總計 $${Number(res.expenseTotal || 0).toLocaleString()}`;
+          document.getElementById('expenseBars').innerHTML = (res.expenseBreakdown || []).map(b => `
+            <div class="bar-row">
+              <div class="bar-label"><span>${escapeHtml(b.category)}（${b.count} 筆）</span><span>$${Number(b.total).toLocaleString()}（${b.percent}%）</span></div>
+              <div class="bar-track"><div class="bar-fill exp" style="width:${b.percent}%"></div></div>
+            </div>
+          `).join('');
+        } else {
+          expBox.style.display = 'none';
+        }
+
+        document.getElementById('moodPills').innerHTML = (res.moodBreakdown || []).map(m =>
+          `<span class="mood-stat">${escapeHtml(m.mood)} ${m.count}次 (${m.percent}%)</span>`
+        ).join('');
+
+        document.getElementById('breakdownBars').innerHTML = (res.breakdown || []).map(b => `
+          <div class="bar-row">
+            <div class="bar-label"><span>${escapeHtml(b.category)}</span><span>${b.count} 篇（${b.percent}%）</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:${b.percent}%"></div></div>
+          </div>
+        `).join('');
+
+        document.getElementById('reportTextBody').textContent = res.reportText;
+      } catch (err) {
+        status.className = 'status-msg err';
+        status.textContent = `❌ 產生回顧失敗：${err.message}`;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function copyReportText() {
+      const title = document.getElementById('reportRangeTitle').textContent;
+      const body = document.getElementById('reportTextBody').textContent;
+      navigator.clipboard.writeText(`【AI 日記回顧】${title}\n\n${body}`)
+        .then(() => alert('已複製這段生活回顧！'))
+        .catch(() => alert('複製失敗，請長按文字手動選取複製'));
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function highlightText(text, keywords) {
+      let html = escapeHtml(text);
+      if (!keywords || keywords.length === 0) return html;
+      const sorted = [...keywords].filter(Boolean).sort((a, b) => b.length - a.length);
+      sorted.forEach(kw => {
+        const safe = escapeHtml(kw).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        html = html.replace(new RegExp(safe, 'gi'), m => `<mark>${m}</mark>`);
+      });
+      return html;
+    }
+  </script>
+</body>
+</html>
