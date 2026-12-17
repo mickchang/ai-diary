@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="zh-Hant" data-version="v3.2">
+<html lang="zh-Hant" data-version="v3.4">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#faf7f2" />
-  <title>我的AI日記 v3.2</title>
+  <title>我的AI日記 v3.4</title>
   <link rel="icon" type="image/png" href="https://img.icons8.com/3d-fluency/96/journal.png" />
   <link rel="apple-touch-icon" href="https://img.icons8.com/3d-fluency/96/journal.png" />
   <style>
@@ -42,26 +42,32 @@
 
     header {
       display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: 10px; gap: 6px;
+      margin-bottom: 10px; gap: 6px; flex-wrap: wrap;
     }
     h1 {
-      font-size: 1.12rem; margin: 0; color: #78350f;
-      white-space: nowrap; display: flex; align-items: center; gap: 5px;
+      font-size: 1.1rem; margin: 0; color: #78350f;
+      white-space: nowrap; display: flex; align-items: center; gap: 4px;
     }
     .ver-tag {
-      font-size: 0.68rem; font-weight: bold; color: #78716c;
-      background: #ede6dc; padding: 2px 6px; border-radius: 6px;
+      font-size: 0.66rem; font-weight: bold; color: #78716c;
+      background: #ede6dc; padding: 2px 5px; border-radius: 6px;
     }
-    .header-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .header-right { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
     .stat-pill {
       background: var(--primary-soft); color: var(--primary); font-weight: bold;
-      font-size: 0.78rem; padding: 5px 9px; border-radius: 999px; white-space: nowrap;
+      font-size: 0.76rem; padding: 5px 8px; border-radius: 999px; white-space: nowrap;
     }
     .icon-btn {
       background: var(--card); border: 1.5px solid var(--border); color: var(--text);
-      border-radius: 9px; padding: 5px 9px; font-size: 0.82rem; font-weight: bold;
+      border-radius: 9px; padding: 5px 8px; font-size: 0.8rem; font-weight: bold;
       cursor: pointer; white-space: nowrap;
     }
+    .ledger-btn {
+      background: var(--accent-bg); border: 1.5px solid #5eead4; color: var(--accent);
+      border-radius: 9px; padding: 5px 9px; font-size: 0.8rem; font-weight: bold;
+      cursor: pointer; white-space: nowrap;
+    }
+    .ledger-btn:active { transform: scale(0.97); }
 
     .tabs {
       display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
@@ -146,7 +152,7 @@
     }
     .wife-mode .wife-hint { display: block; }
 
-    /* gemini-2.5-flash 文字 API 面板（長篇放寬過濾・連續不斷線收音・Web Audio 拼接朗讀） */
+    /* gemini-2.5-flash 文字 API 面板 */
     .classic-card {
       background: linear-gradient(135deg, #fffbeb 0%, #fff7ed 100%);
       border: 1.5px solid #fdba74;
@@ -417,7 +423,7 @@
     .today-exp-pill {
       background: var(--accent-bg); color: var(--accent); border: 1px solid #99f6e4;
       font-size: 0.78rem; font-weight: bold; padding: 3px 10px; border-radius: 999px;
-      white-space: nowrap;
+      white-space: nowrap; cursor: pointer;
     }
     .card {
       background: var(--card); border: 1px solid var(--border);
@@ -482,18 +488,18 @@
       padding: 13px; font-size: 0.95rem; line-height: 1.75; white-space: pre-wrap;
     }
 
-    /* 彈窗 */
+    /* 彈窗共用 */
     .modal-bg {
       position: fixed; inset: 0; background: rgba(41, 37, 36, 0.55);
-      display: none; align-items: center; justify-content: center; padding: 14px; z-index: 50;
+      display: none; align-items: center; justify-content: center; padding: 12px; z-index: 50;
     }
     .modal-bg.open { display: flex; }
     .modal {
-      background: var(--card); border-radius: 16px; width: 100%; max-width: 480px;
-      padding: 18px; max-height: 92vh; overflow-y: auto;
+      background: var(--card); border-radius: 16px; width: 100%; max-width: 500px;
+      padding: 16px; max-height: 92vh; overflow-y: auto;
       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
     }
-    .modal h2 { margin: 0 0 12px; font-size: 1.15rem; color: #78350f; }
+    .modal h2 { margin: 0 0 10px; font-size: 1.12rem; color: #78350f; }
     .modal-sec {
       font-size: 0.82rem; font-weight: bold; color: var(--accent);
       border-bottom: 1px solid var(--border); padding-bottom: 4px; margin: 12px 0 8px;
@@ -502,6 +508,86 @@
     .field label { display: block; font-size: 0.82rem; font-weight: bold; color: var(--muted); margin-bottom: 4px; }
     .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
     .modal-actions .btn { flex: 0 0 auto; padding: 9px 16px; }
+
+    /* 我的帳本彈窗專屬樣式 */
+    .ledger-head {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 8px; margin-bottom: 10px; flex-wrap: wrap;
+    }
+    .ledger-head h2 { margin: 0; color: var(--accent); }
+    .ledger-year-wrap { display: flex; align-items: center; gap: 6px; }
+    .ledger-year-select {
+      width: auto; padding: 5px 10px; font-size: 0.88rem; font-weight: bold;
+      border: 1.5px solid #99f6e4; background: var(--accent-bg); color: var(--accent);
+      border-radius: 8px;
+    }
+    .ledger-all-btn {
+      width: 100%; border: 1.5px solid var(--border); background: #faf7f2;
+      color: var(--text); border-radius: 11px; padding: 10px 12px;
+      margin-bottom: 8px; cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.92rem; font-weight: bold;
+    }
+    .ledger-all-btn.active {
+      background: linear-gradient(135deg, #0f766e 0%, #115e59 100%);
+      border-color: #0f766e; color: #ffffff;
+      box-shadow: 0 3px 8px rgba(15, 118, 110, 0.24);
+    }
+    .ledger-month-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+      margin-bottom: 12px;
+    }
+    .ledger-m-btn {
+      border: 1.5px solid var(--border); background: #ffffff; color: var(--text);
+      border-radius: 10px; padding: 7px 4px; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 2px; transition: all 0.14s ease;
+    }
+    .ledger-m-btn .m-lbl { font-size: 0.8rem; font-weight: bold; }
+    .ledger-m-btn .m-amt { font-size: 0.72rem; color: var(--accent); font-weight: bold; }
+    .ledger-m-btn.zero { background: #faf7f2; opacity: 0.65; }
+    .ledger-m-btn.zero .m-amt { color: var(--muted); font-weight: normal; }
+    .ledger-m-btn.active {
+      background: var(--accent-bg); border-color: var(--accent); color: var(--accent);
+      opacity: 1; box-shadow: 0 2px 6px rgba(15, 118, 110, 0.18);
+    }
+    .ledger-chart-card {
+      background: #fdfbf7; border: 1px solid var(--border);
+      border-radius: 14px; padding: 13px; margin-bottom: 10px;
+    }
+    .ledger-chart-title {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.92rem; font-weight: bold; color: var(--text); margin-bottom: 10px; gap: 6px;
+    }
+    .ledger-pie-wrap {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      margin-bottom: 12px;
+    }
+    .ledger-legend { display: flex; flex-direction: column; gap: 7px; }
+    .ledger-leg-row {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.86rem; padding: 6px 8px; background: #ffffff;
+      border: 1px solid #efe7dc; border-radius: 8px; gap: 6px;
+    }
+    .ledger-leg-left { display: flex; align-items: center; gap: 7px; font-weight: bold; }
+    .ledger-dot { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; }
+    .ledger-leg-right { text-align: right; white-space: nowrap; font-weight: bold; color: var(--text); }
+    .ledger-pct {
+      display: inline-block; min-width: 44px; text-align: right;
+      color: var(--accent); font-size: 0.82rem; margin-left: 4px;
+    }
+    .ledger-items-box {
+      max-height: 210px; overflow-y: auto; border: 1px solid var(--border);
+      border-radius: 10px; background: #ffffff; padding: 6px 8px;
+    }
+    .ledger-item-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 6px 2px; border-bottom: 1px dashed #ede6dc; font-size: 0.83rem; gap: 8px;
+    }
+    .ledger-item-row:last-child { border-bottom: none; }
+    .ledger-item-main { color: var(--text); line-height: 1.4; }
+    .ledger-item-sub { font-size: 0.74rem; color: var(--muted); }
+    .ledger-item-amt { font-weight: bold; color: var(--accent); white-space: nowrap; }
 
     #keepAwakeVideo {
       position: fixed; bottom: 0; right: 0; width: 2px; height: 2px;
@@ -514,9 +600,10 @@
 
   <div class="app">
     <header>
-      <h1>📔 我的AI日記 <span class="ver-tag">v3.2</span></h1>
+      <h1>📔 我的AI日記 <span class="ver-tag">v3.4</span></h1>
       <div class="header-right">
         <span class="stat-pill" id="headerStats">尚未連線</span>
+        <button class="ledger-btn" onclick="openLedgerModal()">💰 我的帳本</button>
         <button class="icon-btn" onclick="openSettings()">⚙️ 設定</button>
       </div>
     </header>
@@ -548,7 +635,7 @@
 
         <div class="wife-hint" id="wifeStyleHint">💌 老婆模式已就緒：將自動載入試算表「語氣範本」與 B5 專屬設定</div>
 
-        <!-- 引擎 A：gemini-2.5-flash 文字 API（Web Audio 音軌解碼拼接 ＋ 連續不斷線收音） -->
+        <!-- 引擎 A：gemini-2.5-flash 文字 API -->
         <div class="classic-card" id="classicCard">
           <div class="classic-top">
             <div class="classic-title" id="classicTitle">💬 gemini-2.5-flash 文字 API</div>
@@ -635,7 +722,7 @@
 
       <div class="section-bar">
         <span>最近寫下的日記</span>
-        <span class="today-exp-pill" id="todayExpPill" style="display:none;"></span>
+        <span class="today-exp-pill" id="todayExpPill" style="display:none;" onclick="openLedgerModal()" title="點此打開我的帳本"></span>
       </div>
       <div id="recentList"><div class="empty">請先點右上角「⚙️ 設定」輸入後端網址與密碼</div></div>
     </section>
@@ -714,6 +801,49 @@
         </div>
       </div>
     </section>
+  </div>
+
+  <!-- 我的帳本彈窗（1-12月＆全年總支出＋圓餅圖＋分類百分比＋明細） -->
+  <div class="modal-bg" id="ledgerModal">
+    <div class="modal">
+      <div class="ledger-head">
+        <h2>💰 我的帳本</h2>
+        <div class="ledger-year-wrap">
+          <select id="ledgerYearSelect" class="ledger-year-select" onchange="loadLedgerData(this.value)"></select>
+          <button type="button" class="mini-btn" onclick="loadLedgerData(document.getElementById('ledgerYearSelect').value)">🔄 重整</button>
+        </div>
+      </div>
+
+      <div id="ledgerLoading" class="empty" style="padding:18px 0;">⏳ 正在讀取試算表記帳明細...</div>
+
+      <div id="ledgerBody" style="display:none;">
+        <button type="button" class="ledger-all-btn" id="btnLedgerAll" onclick="selectLedgerPeriod('ALL')">
+          <span id="ledgerAllLabel">📅 全年總支出</span>
+          <span id="ledgerAllAmount">$0</span>
+        </button>
+
+        <div class="ledger-month-grid" id="ledgerMonthGrid"></div>
+
+        <div class="ledger-chart-card">
+          <div class="ledger-chart-title">
+            <span id="ledgerChartTitle">支出分類圓餅圖</span>
+            <span id="ledgerChartSummary" style="color:var(--accent);"></span>
+          </div>
+          <div class="ledger-pie-wrap" id="ledgerPieWrap"></div>
+          <div class="ledger-legend" id="ledgerLegend"></div>
+        </div>
+
+        <div class="box-head" style="margin-top:8px;">
+          <span id="ledgerItemsTitle">消費明細</span>
+          <span id="ledgerItemsCount" style="font-size:0.78rem;"></span>
+        </div>
+        <div class="ledger-items-box" id="ledgerItemsList"></div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn btn-primary" onclick="closeModal('ledgerModal')">關閉</button>
+      </div>
+    </div>
   </div>
 
   <!-- 連線與個人記憶設定彈窗 -->
@@ -819,6 +949,7 @@
   <script>
     const CONN_STORAGE_KEY = 'mick_ai_diary_conn_v2';
     const DRAFT_STORAGE_KEY = 'mick_ai_diary_draft_v2';
+    const PIE_COLORS = ['#0f766e', '#d97706', '#e11d48', '#2563eb', '#7c3aed', '#16a34a', '#ea580c', '#0891b2', '#db2777', '#65a30d'];
 
     const itemMap = {};
     let connConfig = {
@@ -839,6 +970,10 @@
     let classicAutoSend = true;
     let ttsSource = 'cloud';
     let styleCount = 0;
+
+    // 我的帳本快取狀態
+    let ledgerCache = null;
+    let ledgerSelectedPeriod = 'ALL'; // 'ALL' 或 '01'..'12'
 
     let chatHistory = [];
     let defaultGreeting = '早安！按上方大按鈕說話（想講多久都可以），講完再按送出即可！';
@@ -925,6 +1060,189 @@
         }
       });
     });
+
+    // ===== 我的帳本：1-12月＆全年總支出＋SVG 圓餅圖 =====
+
+    async function openLedgerModal() {
+      if (!isConnected) {
+        alert('請先完成連線設定');
+        openSettings();
+        return;
+      }
+      document.getElementById('ledgerModal').classList.add('open');
+      await loadLedgerData('');
+    }
+
+    async function loadLedgerData(yearVal) {
+      const loading = document.getElementById('ledgerLoading');
+      const body = document.getElementById('ledgerBody');
+      loading.style.display = 'block';
+      loading.textContent = '⏳ 正在讀取試算表記帳明細...';
+      body.style.display = 'none';
+
+      try {
+        const data = await callGas('getLedgerData', { year: yearVal || '' });
+        ledgerCache = data;
+
+        const ySel = document.getElementById('ledgerYearSelect');
+        ySel.innerHTML = (data.years || []).map(y =>
+          `<option value="${escapeHtml(y)}">${escapeHtml(y)} 年</option>`
+        ).join('');
+        ySel.value = data.selectedYear;
+
+        document.getElementById('ledgerAllLabel').textContent = `📅 ${data.selectedYear} 年全年總支出（${data.yearCount} 筆）`;
+        document.getElementById('ledgerAllAmount').textContent = `$${Number(data.yearTotal || 0).toLocaleString()}`;
+
+        // 預設進入時：若為今年且本月有花費就停在本月，否則顯示全年
+        if (!yearVal && data.selectedYear === data.currentYear) {
+          const curM = (data.monthlyTotals || []).find(m => m.month === data.currentMonth);
+          ledgerSelectedPeriod = (curM && curM.total > 0) ? data.currentMonth : 'ALL';
+        } else {
+          ledgerSelectedPeriod = 'ALL';
+        }
+
+        renderLedgerMonthGrid();
+        selectLedgerPeriod(ledgerSelectedPeriod);
+
+        loading.style.display = 'none';
+        body.style.display = 'block';
+      } catch (err) {
+        loading.textContent = '❌ 讀取帳本失敗：' + err.message;
+      }
+    }
+
+    function renderLedgerMonthGrid() {
+      if (!ledgerCache) return;
+      const grid = document.getElementById('ledgerMonthGrid');
+      grid.innerHTML = (ledgerCache.monthlyTotals || []).map(m => {
+        const mNum = Number(m.month);
+        const isZero = m.total <= 0;
+        const isActive = (ledgerSelectedPeriod === m.month);
+        return `
+          <button type="button" class="ledger-m-btn ${isZero ? 'zero' : ''} ${isActive ? 'active' : ''}" onclick="selectLedgerPeriod('${m.month}')">
+            <span class="m-lbl">${mNum} 月</span>
+            <span class="m-amt">$${Number(m.total).toLocaleString()}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectLedgerPeriod(period) {
+      if (!ledgerCache) return;
+      ledgerSelectedPeriod = period;
+
+      document.getElementById('btnLedgerAll').classList.toggle('active', period === 'ALL');
+      renderLedgerMonthGrid();
+
+      const allExp = ledgerCache.expenses || [];
+      const list = (period === 'ALL')
+        ? allExp
+        : allExp.filter(e => e.month === period);
+
+      const periodTitle = (period === 'ALL')
+        ? `${ledgerCache.selectedYear} 年全年支出分類`
+        : `${ledgerCache.selectedYear} 年 ${Number(period)} 月支出分類`;
+
+      let total = 0;
+      const catMap = {};
+      list.forEach(e => {
+        total += e.amount;
+        if (!catMap[e.category]) catMap[e.category] = { category: e.category, total: 0, count: 0 };
+        catMap[e.category].total += e.amount;
+        catMap[e.category].count += 1;
+      });
+
+      const breakdown = Object.values(catMap).sort((a, b) => b.total - a.total);
+
+      document.getElementById('ledgerChartTitle').textContent = periodTitle;
+      document.getElementById('ledgerChartSummary').textContent = `總計 $${total.toLocaleString()}（${list.length} 筆）`;
+
+      renderLedgerPieChart(breakdown, total);
+      renderLedgerItems(list, period);
+    }
+
+    function renderLedgerPieChart(breakdown, total) {
+      const pieWrap = document.getElementById('ledgerPieWrap');
+      const legendEl = document.getElementById('ledgerLegend');
+
+      if (!breakdown || breakdown.length === 0 || total <= 0) {
+        pieWrap.innerHTML = '<div class="empty" style="padding:14px 0;">這個區間目前沒有支出紀錄</div>';
+        legendEl.innerHTML = '';
+        return;
+      }
+
+      const r = 64;
+      const cx = 85;
+      const cy = 85;
+      const C = 2 * Math.PI * r;
+      let offset = 0;
+
+      const slices = breakdown.map((item, idx) => {
+        const color = PIE_COLORS[idx % PIE_COLORS.length];
+        const frac = item.total / total;
+        const dashLen = frac * C;
+        const svgSlice = `
+          <circle
+            cx="${cx}" cy="${cy}" r="${r}"
+            fill="transparent"
+            stroke="${color}"
+            stroke-width="26"
+            stroke-dasharray="${dashLen.toFixed(2)} ${(C - dashLen).toFixed(2)}"
+            stroke-dashoffset="${(-offset).toFixed(2)}"
+            transform="rotate(-90 ${cx} ${cy})"
+          />
+        `;
+        offset += dashLen;
+        return { item, color, pct: (frac * 100).toFixed(1), svgSlice };
+      });
+
+      pieWrap.innerHTML = `
+        <svg viewBox="0 0 170 170" width="170" height="170" aria-label="支出分類圓餅圖">
+          <circle cx="${cx}" cy="${cy}" r="${r}" fill="transparent" stroke="#ede6dc" stroke-width="26" />
+          ${slices.map(s => s.svgSlice).join('')}
+          <text x="${cx}" y="${cy - 4}" text-anchor="middle" font-size="11" fill="#78716c" font-weight="bold">總支出</text>
+          <text x="${cx}" y="${cy + 14}" text-anchor="middle" font-size="15" fill="#0f766e" font-weight="bold">$${total.toLocaleString()}</text>
+        </svg>
+      `;
+
+      legendEl.innerHTML = slices.map(s => `
+        <div class="ledger-leg-row">
+          <div class="ledger-leg-left">
+            <span class="ledger-dot" style="background:${s.color};"></span>
+            <span>${escapeHtml(s.item.category)} <small style="color:var(--muted); font-weight:normal;">(${s.item.count}筆)</small></span>
+          </div>
+          <div class="ledger-leg-right">
+            $${Number(s.item.total).toLocaleString()}
+            <span class="ledger-pct">${s.pct}%</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderLedgerItems(list, period) {
+      const titleEl = document.getElementById('ledgerItemsTitle');
+      const countEl = document.getElementById('ledgerItemsCount');
+      const box = document.getElementById('ledgerItemsList');
+
+      titleEl.textContent = (period === 'ALL') ? '全年最近消費明細' : `${Number(period)} 月消費明細`;
+      countEl.textContent = `共 ${list.length} 筆`;
+
+      if (!list || list.length === 0) {
+        box.innerHTML = '<div class="empty" style="padding:12px 0;">尚無消費明細</div>';
+        return;
+      }
+
+      const shown = list.slice(0, 60);
+      box.innerHTML = shown.map(e => `
+        <div class="ledger-item-row">
+          <div class="ledger-item-main">
+            <div><strong>${escapeHtml(e.itemName)}</strong> <span style="color:var(--muted); font-size:0.76rem;">[${escapeHtml(e.category)}]</span></div>
+            <div class="ledger-item-sub">${escapeHtml(e.month)}/${escapeHtml(e.day)} ${escapeHtml(e.time)}${e.note ? ' · ' + escapeHtml(e.note) : ''}</div>
+          </div>
+          <div class="ledger-item-amt">$${Number(e.amount).toLocaleString()}</div>
+        </div>
+      `).join('');
+    }
 
     // ===== 雙角色 × 雙 API 引擎 × 音色來源切換 =====
 
