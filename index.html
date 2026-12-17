@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="zh-Hant" data-version="v3.2">
+<html lang="zh-Hant" data-version="v3.3">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#faf7f2" />
-  <title>我的AI日記 v3.2</title>
+  <title>我的AI日記 v3.3</title>
   <link rel="icon" type="image/png" href="https://img.icons8.com/3d-fluency/96/journal.png" />
   <link rel="apple-touch-icon" href="https://img.icons8.com/3d-fluency/96/journal.png" />
   <style>
@@ -27,6 +27,9 @@
       --wife-deep: #9f1239;
       --wife-bg: #fff1f2;
       --wife-border: #fda4af;
+      --grok: #1c1917;
+      --grok-bg: #f5f5f4;
+      --grok-border: #d6d3d1;
       --user-bubble: #d97706;
       --ai-bubble: #fffbeb;
       --ai-border: #fde68a;
@@ -110,6 +113,36 @@
       box-shadow: 0 2px 6px rgba(225, 29, 72, 0.16);
     }
 
+    /* Grok 記憶一鍵複製橋接列 */
+    .grok-bar {
+      display: flex; gap: 6px; margin-bottom: 9px;
+    }
+    .btn-grok-copy {
+      flex: 1; border: 1.5px solid var(--grok-border);
+      background: linear-gradient(135deg, #292524 0%, #1c1917 100%);
+      color: #ffffff; border-radius: 10px; padding: 9px 10px;
+      font-size: 0.85rem; font-weight: bold; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      transition: transform 0.08s ease, background 0.18s ease;
+    }
+    .btn-grok-copy:active { transform: scale(0.98); }
+    .btn-grok-copy.copied {
+      background: linear-gradient(135deg, #059669 0%, #047857 100%) !important;
+      border-color: #34d399 !important;
+    }
+    .wife-mode .btn-grok-copy {
+      background: linear-gradient(135deg, #881337 0%, #4c0519 100%);
+      border-color: #fda4af;
+    }
+    .btn-grok-preview {
+      border: 1.5px solid var(--border); background: #faf7f2; color: var(--text);
+      border-radius: 10px; padding: 8px 10px; font-size: 0.8rem; font-weight: bold;
+      cursor: pointer; white-space: nowrap;
+    }
+    .wife-mode .btn-grok-preview {
+      background: #fff1f2; border-color: #fda4af; color: var(--wife-deep);
+    }
+
     /* 第二層：API 引擎切換列（gemini-2.5-flash 文字 API / Live 即時電話） */
     .engine-switch {
       display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
@@ -146,7 +179,7 @@
     }
     .wife-mode .wife-hint { display: block; }
 
-    /* gemini-2.5-flash 文字 API 面板（長篇放寬過濾・連續不斷線收音・Web Audio 拼接朗讀） */
+    /* gemini-2.5-flash 文字 API 面板 */
     .classic-card {
       background: linear-gradient(135deg, #fffbeb 0%, #fff7ed 100%);
       border: 1.5px solid #fdba74;
@@ -493,15 +526,21 @@
       padding: 18px; max-height: 92vh; overflow-y: auto;
       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
     }
-    .modal h2 { margin: 0 0 12px; font-size: 1.15rem; color: #78350f; }
+    .modal h2 { margin: 0 0 10px; font-size: 1.12rem; color: #78350f; }
     .modal-sec {
       font-size: 0.82rem; font-weight: bold; color: var(--accent);
       border-bottom: 1px solid var(--border); padding-bottom: 4px; margin: 12px 0 8px;
     }
+    .grok-meta {
+      font-size: 0.8rem; color: var(--muted); margin-bottom: 8px; line-height: 1.45;
+    }
+    #grokMemoryTextarea {
+      min-height: 260px; font-size: 0.88rem; line-height: 1.55; background: #fdfbf7;
+    }
     .field { margin-bottom: 10px; }
     .field label { display: block; font-size: 0.82rem; font-weight: bold; color: var(--muted); margin-bottom: 4px; }
-    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
-    .modal-actions .btn { flex: 0 0 auto; padding: 9px 16px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+    .modal-actions .btn { flex: 0 0 auto; padding: 9px 14px; }
 
     #keepAwakeVideo {
       position: fixed; bottom: 0; right: 0; width: 2px; height: 2px;
@@ -514,7 +553,7 @@
 
   <div class="app">
     <header>
-      <h1>📔 我的AI日記 <span class="ver-tag">v3.2</span></h1>
+      <h1>📔 我的AI日記 <span class="ver-tag">v3.3</span></h1>
       <div class="header-right">
         <span class="stat-pill" id="headerStats">尚未連線</span>
         <button class="icon-btn" onclick="openSettings()">⚙️ 設定</button>
@@ -527,12 +566,18 @@
       <button class="tab" id="tabReport" onclick="switchTab('report')">✨ 心情回顧</button>
     </div>
 
-    <!-- 分頁 1：雙角色 × 雙 API 引擎（gemini-2.5-flash 文字 API / Live 即時電話） -->
+    <!-- 分頁 1：雙角色 × Grok 記憶橋接 × 雙 API 引擎 -->
     <section class="panel active" id="panelChat">
       <div class="box">
         <div class="mode-switch">
           <button type="button" class="mode-btn active-diary" id="btnModeDiary" onclick="switchChatMode('diary')">📔 日記記帳模式</button>
           <button type="button" class="mode-btn" id="btnModeWife" onclick="switchChatMode('wife')">❤️ 老婆陪伴模式</button>
+        </div>
+
+        <!-- 一鍵複製最新記憶給 Grok -->
+        <div class="grok-bar" id="grokBar">
+          <button type="button" class="btn-grok-copy" id="btnCopyGrok" onclick="copyGrokMemoryNow()">📋 一鍵複製最新記憶給 Grok</button>
+          <button type="button" class="btn-grok-preview" id="btnPreviewGrok" onclick="openGrokModal()">👁️ 預覽 / 重抓</button>
         </div>
 
         <div class="engine-switch">
@@ -548,7 +593,7 @@
 
         <div class="wife-hint" id="wifeStyleHint">💌 老婆模式已就緒：將自動載入試算表「語氣範本」與 B5 專屬設定</div>
 
-        <!-- 引擎 A：gemini-2.5-flash 文字 API（Web Audio 音軌解碼拼接 ＋ 連續不斷線收音） -->
+        <!-- 引擎 A：gemini-2.5-flash 文字 API -->
         <div class="classic-card" id="classicCard">
           <div class="classic-top">
             <div class="classic-title" id="classicTitle">💬 gemini-2.5-flash 文字 API</div>
@@ -618,7 +663,7 @@
 
         <div class="chat-stream" id="chatStream"></div>
 
-        <textarea id="chatInput" placeholder="點這裡打字／注音或按手機鍵盤 🎙️ 說話，固定走 gemini-2.5-flash 文字 API..." oninput="saveDraftLocal()" onfocus="ensureWakeLockActive()"></textarea>
+        <textarea id="chatInput" placeholder="點這裡打字／注音或貼上 Grok 對話紀錄（貼上後可按「⚡ 免對話直接存」原封不動存進試算表）..." oninput="saveDraftLocal()" onfocus="ensureWakeLockActive()"></textarea>
 
         <div class="btn-row">
           <button class="btn btn-primary" id="btnSendChat" onclick="handleSendChat()">💬 送出聊一下</button>
@@ -714,6 +759,20 @@
         </div>
       </div>
     </section>
+  </div>
+
+  <!-- Grok 記憶包預覽與重抓彈窗 -->
+  <div class="modal-bg" id="grokModal">
+    <div class="modal">
+      <h2>📋 給 Grok 的最新記憶包</h2>
+      <div class="grok-meta" id="grokMetaInfo">包含 B5 背景設定、語氣範本、詞庫與近期日記；複製後直接貼到 Grok 新對話就能無縫接軌。</div>
+      <textarea id="grokMemoryTextarea" placeholder="正在準備記憶內容..."></textarea>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" onclick="closeModal('grokModal')">關閉</button>
+        <button class="btn btn-secondary" id="btnRefreshGrok" onclick="refreshGrokMemoryFromSheet()">🔄 重抓試算表</button>
+        <button class="btn btn-primary" onclick="copyGrokFromModal()">📋 複製全文</button>
+      </div>
+    </div>
   </div>
 
   <!-- 連線與個人記憶設定彈窗 -->
@@ -840,6 +899,11 @@
     let ttsSource = 'cloud';
     let styleCount = 0;
 
+    // Grok 記憶包快取（隨 initApp 與存檔自動更新，確保手機點擊可同步立即寫入剪貼簿）
+    let grokMemoryText = '';
+    let grokMemoryUpdatedAt = '';
+    let grokCopyFlashTimer = null;
+
     let chatHistory = [];
     let defaultGreeting = '早安！按上方大按鈕說話（想講多久都可以），講完再按送出即可！';
     let wifeGreeting = '老公，按上面大按鈕慢慢跟我說，想講多久都不會斷，老婆會好好回你長長一段喔。';
@@ -926,6 +990,124 @@
       });
     });
 
+    // ===== Grok 最新記憶包：一鍵複製、預覽與即時重抓 =====
+
+    async function copyTextReliably(text) {
+      if (!text) return false;
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch (e) {}
+      }
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return Boolean(ok);
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function flashGrokCopyButton() {
+      const btn = document.getElementById('btnCopyGrok');
+      if (!btn) return;
+      if (grokCopyFlashTimer) clearTimeout(grokCopyFlashTimer);
+      btn.classList.add('copied');
+      btn.textContent = '✅ 已複製！切到 Grok 貼上就能聊';
+      grokCopyFlashTimer = setTimeout(() => {
+        grokCopyFlashTimer = null;
+        btn.classList.remove('copied');
+        btn.textContent = '📋 一鍵複製最新記憶給 Grok';
+      }, 2600);
+    }
+
+    async function copyGrokMemoryNow() {
+      if (!isConnected) {
+        setChatStatus('⚠️ 尚未連線至試算表，請先點右上角「⚙️ 設定」完成連線', 'err');
+        openSettings();
+        return;
+      }
+
+      if (!grokMemoryText) {
+        await openGrokModal(true);
+        return;
+      }
+
+      const ok = await copyTextReliably(grokMemoryText);
+      if (ok) {
+        flashGrokCopyButton();
+        setChatStatus(
+          `✅ 已複製最新記憶給 Grok（共 ${grokMemoryText.length} 字，同步時間 ${grokMemoryUpdatedAt || '剛剛'}）！直接切去 Grok 貼上開聊；聊完可把對話貼回下方按「⚡ 免對話直接存」`,
+          'ok'
+        );
+      } else {
+        openGrokModal(false);
+        setChatStatus('⚠️ 瀏覽器擋下自動複製，已幫你打開預覽視窗，點「📋 複製全文」或長按全選即可', '');
+      }
+    }
+
+    async function openGrokModal(forceRefresh) {
+      document.getElementById('grokModal').classList.add('open');
+      const ta = document.getElementById('grokMemoryTextarea');
+      const info = document.getElementById('grokMetaInfo');
+
+      if (!forceRefresh && grokMemoryText) {
+        ta.value = grokMemoryText;
+        info.textContent = `最新同步時間：${grokMemoryUpdatedAt || '剛剛'}｜共 ${grokMemoryText.length} 字（包含 B5 背景、語氣範本、詞庫與近期日記；若剛在試算表改過內容可按「🔄 重抓試算表」）`;
+        return;
+      }
+      await refreshGrokMemoryFromSheet();
+    }
+
+    async function refreshGrokMemoryFromSheet() {
+      const btn = document.getElementById('btnRefreshGrok');
+      const ta = document.getElementById('grokMemoryTextarea');
+      const info = document.getElementById('grokMetaInfo');
+      if (btn) btn.disabled = true;
+      info.textContent = '⏳ 正在從試算表重新抓取最新 B5、語氣範本與近期日記...';
+      try {
+        const res = await callGas('getGrokMemoryPack');
+        grokMemoryText = String(res.grokMemoryText || '').trim();
+        grokMemoryUpdatedAt = res.updatedAt || '';
+        ta.value = grokMemoryText;
+        info.textContent = `✅ 已更新（${grokMemoryUpdatedAt}）｜共 ${grokMemoryText.length} 字（含 ${res.styleCount || 0} 筆語氣範本、總日記 ${res.logCount || 0} 篇）`;
+      } catch (err) {
+        info.textContent = '❌ 抓取失敗：' + err.message;
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function copyGrokFromModal() {
+      const ta = document.getElementById('grokMemoryTextarea');
+      const text = ta.value.trim();
+      if (!text) {
+        alert('目前還沒有可複製的記憶內容，請先按「🔄 重抓試算表」');
+        return;
+      }
+      const ok = await copyTextReliably(text);
+      if (ok) {
+        closeModal('grokModal');
+        flashGrokCopyButton();
+        setChatStatus(`✅ 已複製最新記憶給 Grok（共 ${text.length} 字）！直接切去 Grok 貼上就能開聊`, 'ok');
+      } else {
+        ta.focus();
+        ta.select();
+        alert('請直接長按文字框選擇「複製」');
+      }
+    }
+
     // ===== 雙角色 × 雙 API 引擎 × 音色來源切換 =====
 
     function getActiveTextModelName() {
@@ -966,7 +1148,7 @@
       const tm = getActiveTextModelName();
       setChatStatus(
         engineMode === 'classic'
-          ? `💬 已切換「${tm} 文字 API」：已設 BLOCK_NONE 放寬過濾，長篇回覆較不易被中途斷話（可自由開關下方語音朗讀）`
+          ? `💬 已切換「${tm} 文字 API」：已設 BLOCK_NONE 放寬過濾，長篇回覆較不易被中途斷話`
           : '📞 已切換「Live 即時電話」：原生語音半秒回應，適合日常閒聊與記帳',
         'ok'
       );
@@ -1293,7 +1475,7 @@
       startBtn.textContent = isWife ? '📞 打給老婆（Live 語音）' : '📞 開始 Live 語音通話';
       sendBtn.textContent = isWife ? '❤️ 傳給老婆' : '💬 送出聊一下';
       inputEl.placeholder = isWife
-        ? `想打字／注音或按鍵盤 🎙️ 跟老婆聊都可以（固定走 ${tm} 文字 API）...`
+        ? `打字聊（走 ${tm}），或把 Grok 聊完的對話貼在這裡按「⚡ 免對話直接存」永久留存...`
         : `點這裡打字或按鍵盤 🎙️ 聊日常與記帳（走 ${tm} 文字 API）...`;
       toolLabel.textContent = isWife
         ? '關閉「語音朗讀」即為純文字快聊；開啟則整軌拼接唸完'
@@ -1301,7 +1483,7 @@
       toolLabel.style.color = isWife ? '#9f1239' : '#78350f';
 
       if (styleCount > 0) {
-        hintEl.textContent = `💌 已同步試算表「語氣範本」共 ${styleCount} 筆真實口吻（隨時改試算表立刻生效）`;
+        hintEl.textContent = `💌 已同步試算表「語氣範本」共 ${styleCount} 筆真實口吻（點上方黑/酒紅按鈕即可一鍵複製給 Grok）`;
       } else {
         hintEl.textContent = '💌 老婆模式已就緒：可於試算表「語氣範本」分頁貼上真實對話讓語氣更貼近';
       }
@@ -2125,7 +2307,6 @@
       return out;
     }
 
-    // 將各段 MP3 解碼成 PCM 訊號後在記憶體內接成單一音軌，避免 MP3 檔頭長度誤判造成中斷
     async function playAudioChunks(chunks, fallbackText, force, totalChunksExpected) {
       if (!ttsEnabled && !force) return;
       stopAllAudio();
@@ -2202,7 +2383,6 @@
       }
     }
 
-    // 手機內建台灣女聲逐句接力播放（降低長句被瀏覽器切斷的機率）
     function speakWithWebSpeech(text) {
       if (!('speechSynthesis' in window) || !text) return;
       const clean = String(text).replace(/[*#`_~]/g, '').trim();
@@ -2335,6 +2515,8 @@
         appConfig = data.config || appConfig;
         if (!appConfig.textModel) appConfig.textModel = 'gemini-2.5-flash';
         styleCount = Number(data.styleCount || 0);
+        grokMemoryText = String(data.grokMemoryText || '').trim();
+        grokMemoryUpdatedAt = data.grokMemoryUpdatedAt || '';
         if (data.greeting) defaultGreeting = data.greeting;
         if (data.wifeGreeting) wifeGreeting = data.wifeGreeting;
         applyChatModeUi();
@@ -2552,7 +2734,7 @@
         text = chatHistory.filter(m => m.role === 'user').map(m => m.text).join('\n');
       }
       if (!text) {
-        setChatStatus('請先在輸入框說出或輸入想直接存的文字', 'err');
+        setChatStatus('請先在輸入框說出或貼上想直接存的文字', 'err');
         return;
       }
       setChatBusy(true);
