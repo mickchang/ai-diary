@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="zh-Hant" data-version="v4.0">
+<html lang="zh-Hant" data-version="v4.1">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#faf7f2" />
-  <title>我的AI日記 v4.0</title>
+  <title>我的AI日記 v4.1</title>
   <link rel="icon" type="image/png" href="https://img.icons8.com/3d-fluency/96/journal.png" />
   <link rel="apple-touch-icon" href="https://img.icons8.com/3d-fluency/96/journal.png" />
   <style>
@@ -330,7 +330,7 @@
 
   <div class="app">
     <header>
-      <h1>📔 我的AI日記 <span class="ver-tag">v4.0</span></h1>
+      <h1>📔 我的AI日記 <span class="ver-tag">v4.1</span></h1>
       <div class="header-right">
         <span class="stat-pill" id="headerStats">尚未連線</span>
         <button class="ledger-btn" onclick="openLedgerModal()">💰 帳本</button>
@@ -359,7 +359,7 @@
           </button>
           <button type="button" class="engine-btn" id="btnEngineLive" onclick="switchEngineMode('live')">
             <span>📞 Live 即時電話</span>
-            <small>斷線自動秒切文字備援</small>
+            <small>靜音/腰斬自動秒切備援</small>
           </button>
         </div>
 
@@ -643,7 +643,7 @@
 
     let liveWs = null, liveActive = false, liveReady = false, liveMuted = false, liveUserInitiatedClose = false;
     let userTurnOpen = false, finishingTurn = false, waitingForAiReply = false, liveAiGenerating = false;
-    let lastAiActivityAt = 0, ignoreIncomingAiAudio = false, autoForceGateUntil = 0;
+    let lastAiActivityAt = 0, ignoreIncomingAiAudio = false, autoForceGateUntil = 0, liveAudioChunksInTurn = 0;
     let playEndCheckTimer = null, finishTurnTimer = null, replyWatchdogTimer = null;
     let micStream = null, micCtx = null, micSource = null, micProcessor = null, playCtx = null, nextPlayTime = 0;
     let activeAudioSources = [], liveUserBuf = '', liveAiBuf = '';
@@ -1016,7 +1016,7 @@
       return json.data;
     }
 
-    // ===== Gemini Live 即時語音引擎（含斷線自動秒切 2.5 文字 API 備援） =====
+    // ===== Gemini Live 即時語音引擎（三層偵測：斷線 / 靜音 / 腰斬 自動秒切 2.5 文字 API） =====
 
     function isAudioPlayingNow() { return Boolean(playCtx && nextPlayTime > 0 && playCtx.currentTime < (nextPlayTime + 0.15)); }
 
@@ -1065,12 +1065,16 @@
       if (finishTurnTimer) clearTimeout(finishTurnTimer);
       finishTurnTimer = setTimeout(() => {
         finishTurnTimer = null; if (!liveActive || !liveWs || liveWs.readyState !== WebSocket.OPEN) return;
-        finishingTurn = false; waitingForAiReply = true; ignoreIncomingAiAudio = false;
+        finishingTurn = false; waitingForAiReply = true; ignoreIncomingAiAudio = false; liveAudioChunksInTurn = 0;
         if (turnMode === 'manual') { userTurnOpen = false; try { liveWs.send(JSON.stringify({ realtimeInput: { activityEnd: {} } })); } catch (e) {} }
         else { autoForceGateUntil = Date.now() + 2000; try { liveWs.send(JSON.stringify({ realtimeInput: { audioStreamEnd: true } })); } catch (e) {} }
         updateTurnButtonVisual();
         if (replyWatchdogTimer) clearTimeout(replyWatchdogTimer);
-        replyWatchdogTimer = setTimeout(() => { replyWatchdogTimer = null; if (!liveActive || !waitingForAiReply) return; setChatStatus('⚠️ 剛才好像沒收到明顯聲音，已自動重新收音', ''); openUserTurn(); }, 7000);
+        replyWatchdogTimer = setTimeout(() => {
+          replyWatchdogTimer = null;
+          if (!liveActive || !waitingForAiReply) return;
+          fallbackLiveToClassic('Live 無回應或遭審核靜音');
+        }, 6000);
       }, 150);
     }
 
@@ -1078,7 +1082,7 @@
       if (!liveActive) return;
       if (playEndCheckTimer) { clearTimeout(playEndCheckTimer); playEndCheckTimer = null; }
       if (replyWatchdogTimer) { clearTimeout(replyWatchdogTimer); replyWatchdogTimer = null; }
-      liveAiGenerating = false; waitingForAiReply = false; flushLivePlayback(); commitLiveBuffers();
+      liveAiGenerating = false; waitingForAiReply = false; flushLivePlayback(); commitLiveBuffers(false);
       ignoreIncomingAiAudio = true; if (turnMode === 'auto') setTimeout(() => { ignoreIncomingAiAudio = false; }, 1800);
       openUserTurn();
     }
@@ -1091,6 +1095,23 @@
         if (isAudioPlayingNow()) { scheduleListeningResumeUi(); return; }
         openUserTurn();
       }, remainMs);
+    }
+
+    function fallbackLiveToClassic(reasonText) {
+      if (!liveActive) return;
+      liveUserInitiatedClose = true;
+      cleanupLiveResources(true);
+      engineMode = 'classic';
+      connConfig.engineMode = 'classic';
+      saveLocalConnPrefs();
+      applyEngineModeUi();
+      const tm = getActiveTextModelName();
+      if (chatHistory.length > 0 && chatHistory[chatHistory.length - 1].role === 'user') {
+        if (ttsEnabled) unlockAudioPlayer();
+        requestClassicReplyFromHistory(`⚡ ${reasonText}，已秒切 ${tm} 接手完整回答...`);
+      } else {
+        setChatStatus(`⚡ ${reasonText}，已自動切換回 ${tm} 文字模式繼續聊`, 'err');
+      }
     }
 
     async function startLiveCall() {
@@ -1116,7 +1137,7 @@
         const wsUrl = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=' + encodeURIComponent(ctxData.apiKey);
         liveActive = true; liveReady = false; liveMuted = false; liveUserInitiatedClose = false;
         userTurnOpen = false; finishingTurn = false; waitingForAiReply = false; liveAiGenerating = false;
-        lastAiActivityAt = 0; ignoreIncomingAiAudio = false; autoForceGateUntil = 0;
+        lastAiActivityAt = 0; ignoreIncomingAiAudio = false; autoForceGateUntil = 0; liveAudioChunksInTurn = 0;
         liveUserBuf = ''; liveAiBuf = ''; updateMuteButton();
         setLiveUi(true, isWife ? '⏳ 正在撥通電話給老婆...' : '⏳ 正在接通 Gemini Live 語音通道...');
         liveWs = new WebSocket(wsUrl);
@@ -1159,6 +1180,7 @@
                   if (part.inlineData && part.inlineData.data && String(part.inlineData.mimeType || '').startsWith('audio/pcm') && !ignoreIncomingAiAudio) {
                     if (replyWatchdogTimer) { clearTimeout(replyWatchdogTimer); replyWatchdogTimer = null; }
                     waitingForAiReply = false; liveAiGenerating = true; lastAiActivityAt = Date.now();
+                    liveAudioChunksInTurn++;
                     if (playEndCheckTimer) clearTimeout(playEndCheckTimer);
                     setLiveUi(true, isWife ? '🗣️ 老婆回答中（講完自動開麥）' : '🗣️ AI 回答中（講完自動開麥）');
                     const rateMatch = String(part.inlineData.mimeType).match(/rate=(\d+)/);
@@ -1169,7 +1191,17 @@
               if (sc.turnComplete) {
                 if (replyWatchdogTimer) { clearTimeout(replyWatchdogTimer); replyWatchdogTimer = null; }
                 liveAiGenerating = false; waitingForAiReply = false;
-                if (!ignoreIncomingAiAudio) { commitLiveBuffers(); scheduleListeningResumeUi(); }
+                if (!ignoreIncomingAiAudio) {
+                  const aiTxt = liveAiBuf.trim();
+                  const cutMidSentence = aiTxt.length > 0 && !/[。！？!?~～…\n」』]$/.test(aiTxt);
+                  const noAudioAtAll = liveAudioChunksInTurn === 0;
+                  if (noAudioAtAll || cutMidSentence) {
+                    fallbackLiveToClassic(noAudioAtAll ? 'Live 遭審核靜音' : 'Live 回答遭腰斬');
+                    return;
+                  }
+                  commitLiveBuffers(false);
+                  scheduleListeningResumeUi();
+                }
               }
             }
           } catch (parseErr) {}
@@ -1182,23 +1214,8 @@
             cleanupLiveResources(false);
             return;
           }
-          // 非使用者主動掛斷 → 自動秒切回 gemini-2.5-flash 文字 API 模式
-          const interruptedMidReply = waitingForAiReply || liveAiGenerating || Boolean(liveAiBuf.trim());
-          // 若 AI 講到一半被切斷，捨棄殘缺的半句 liveAiBuf，保留使用者剛說的話交給 2.5-flash 完整補答
-          cleanupLiveResources(interruptedMidReply);
-          engineMode = 'classic';
-          connConfig.engineMode = 'classic';
-          saveLocalConnPrefs();
-          applyEngineModeUi();
-
-          const codeNote = `代碼 ${ev.code}${ev.reason ? '：' + ev.reason : ''}`;
-          const tm = getActiveTextModelName();
-          if (interruptedMidReply && chatHistory.length > 0 && chatHistory[chatHistory.length - 1].role === 'user') {
-            if (ttsEnabled) unlockAudioPlayer();
-            requestClassicReplyFromHistory(`⚡ Live 中斷（${codeNote}），已秒切 ${tm} 接手補完回答...`);
-          } else {
-            setChatStatus(`⚡ Live 已中斷（${codeNote}），已自動切換回 ${tm} 文字 API 模式繼續聊`, 'err');
-          }
+          const codeNote = `Live 斷線（代碼 ${ev.code}${ev.reason ? '：' + ev.reason : ''}）`;
+          fallbackLiveToClassic(codeNote);
         };
       } catch (err) {
         cleanupLiveResources(false);
@@ -1292,7 +1309,7 @@
     function updateMuteButton() { const btn = document.getElementById('btnMuteLive'); if (btn) { btn.textContent = liveMuted ? '🔇 已靜音' : '🎙️ 收音中'; btn.classList.toggle('muted', liveMuted); } }
 
     function cleanupLiveResources(dropIncompleteAi) {
-      liveActive = false; liveReady = false; userTurnOpen = false; finishingTurn = false; waitingForAiReply = false; liveAiGenerating = false; ignoreIncomingAiAudio = false; autoForceGateUntil = 0;
+      liveActive = false; liveReady = false; userTurnOpen = false; finishingTurn = false; waitingForAiReply = false; liveAiGenerating = false; ignoreIncomingAiAudio = false; autoForceGateUntil = 0; liveAudioChunksInTurn = 0;
       if (playEndCheckTimer) { clearTimeout(playEndCheckTimer); playEndCheckTimer = null; }
       if (finishTurnTimer) { clearTimeout(finishTurnTimer); finishTurnTimer = null; }
       if (replyWatchdogTimer) { clearTimeout(replyWatchdogTimer); replyWatchdogTimer = null; }
