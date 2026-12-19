@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="zh-Hant" data-version="v4.1">
+<html lang="zh-Hant" data-version="v4.2">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#faf7f2" />
-  <title>我的AI日記 v4.1</title>
+  <title>我的AI日記 v4.2</title>
   <link rel="icon" type="image/png" href="https://img.icons8.com/3d-fluency/96/journal.png" />
   <link rel="apple-touch-icon" href="https://img.icons8.com/3d-fluency/96/journal.png" />
   <style>
@@ -330,7 +330,7 @@
 
   <div class="app">
     <header>
-      <h1>📔 我的AI日記 <span class="ver-tag">v4.1</span></h1>
+      <h1>📔 我的AI日記 <span class="ver-tag">v4.2</span></h1>
       <div class="header-right">
         <span class="stat-pill" id="headerStats">尚未連線</span>
         <button class="ledger-btn" onclick="openLedgerModal()">💰 帳本</button>
@@ -433,7 +433,7 @@
 
         <div class="chat-stream" id="chatStream"></div>
 
-        <textarea id="chatInput" placeholder="點這裡打字／注音或按手機鍵盤 🎙️ 說話，固定走 gemini-2.5-flash 文字 API..." oninput="saveDraftLocal()" onfocus="handleInputFocus()"></textarea>
+        <textarea id="chatInput" inputmode="text" lang="zh-TW" placeholder="點這裡打字／注音或按手機鍵盤 🎙️ 說話，固定走 gemini-2.5-flash 文字 API..." oninput="saveDraftLocal()" onfocus="handleInputFocus()"></textarea>
 
         <div class="btn-row">
           <button class="btn btn-primary" id="btnSendChat" onclick="handleSendChat()">💬 送出聊一下</button>
@@ -463,7 +463,7 @@
           <select id="sCategory"><option value="ALL">全部分類</option></select>
           <select id="sMood"><option value="ALL">全部心情</option></select>
         </div>
-        <input type="text" id="sQuery" placeholder="點這裡按鍵盤 🎙️ 說想找的人、事或地點（支援街道地名）..." onkeydown="if(event.key==='Enter') handleSearch('ai_text')" />
+        <input type="text" id="sQuery" inputmode="text" lang="zh-TW" placeholder="點這裡按鍵盤 🎙️ 說想找的人、事或地點（支援街道地名）..." onkeydown="if(event.key==='Enter') handleSearch('ai_text')" />
         <div class="btn-row">
           <button class="btn btn-primary" id="btnAiSearch" onclick="handleSearch('ai_text')">🤖 AI 語意找回憶</button>
           <button class="btn btn-secondary" id="btnExactSearch" onclick="handleSearch('exact')">🔍 精準查</button>
@@ -492,7 +492,7 @@
           <input type="date" id="rStartDate" />
           <input type="date" id="rEndDate" />
         </div>
-        <div style="margin-bottom:8px;"><input type="text" id="rTarget" placeholder="篩選特定人物、毛孩、地點或消費品項（選填）" /></div>
+        <div style="margin-bottom:8px;"><input type="text" id="rTarget" inputmode="text" lang="zh-TW" placeholder="篩選特定人物、毛孩、地點或消費品項（選填）" /></div>
         <button class="btn btn-primary" style="width:100%" id="btnGenReport" onclick="handleGenerateReport()">✨ 產生 AI 心情與生活回顧</button>
         <div class="status-msg" id="reportStatus"></div>
       </div>
@@ -556,10 +556,10 @@
         <div class="field"><label>Gemini API Key（對應 B2）</label><input type="text" id="cfgApiKey" placeholder="請貼上 Gemini API 金鑰" /></div>
         <div class="field"><label>文字 API 模型（對應 B3）</label><input type="text" id="cfgTextModel" placeholder="gemini-2.5-flash" /></div>
         <div class="field"><label>Live 即時語音模型（對應 B9）</label><input type="text" id="cfgLiveModel" placeholder="gemini-2.5-flash-native-audio-preview-12-2025" /></div>
-        <div class="field"><label>個人與家人背景（對應 B5）</label><textarea id="cfgProfile" style="min-height:100px;"></textarea></div>
-        <div class="field"><label>日記分類清單（對應 B4，用頓號分隔）</label><input type="text" id="cfgCategories" /></div>
-        <div class="field"><label>記帳消費分類（對應 B7，AI 會自動擴充）</label><input type="text" id="cfgExpenseCategories" /></div>
-        <div class="field"><label>專屬常用詞庫（對應 B6）</label><textarea id="cfgTerms" style="min-height:62px;"></textarea></div>
+        <div class="field"><label>個人與家人背景（對應 B5）</label><textarea id="cfgProfile" inputmode="text" lang="zh-TW" style="min-height:100px;"></textarea></div>
+        <div class="field"><label>日記分類清單（對應 B4，用頓號分隔）</label><input type="text" id="cfgCategories" inputmode="text" lang="zh-TW" /></div>
+        <div class="field"><label>記帳消費分類（對應 B7，AI 會自動擴充）</label><input type="text" id="cfgExpenseCategories" inputmode="text" lang="zh-TW" /></div>
+        <div class="field"><label>專屬常用詞庫（對應 B6）</label><textarea id="cfgTerms" inputmode="text" lang="zh-TW" style="min-height:62px;"></textarea></div>
       </div>
       <div class="modal-actions">
         <button class="btn btn-secondary" onclick="closeModal('settingsModal')">取消</button>
@@ -584,10 +584,10 @@
           </select>
         </div>
       </div>
-      <div class="field"><label>相關人物 / 地點</label><input type="text" id="editTarget" /></div>
-      <div class="field"><label>一句話摘要</label><input type="text" id="editTitle" /></div>
-      <div class="field"><label>完整日記內容</label><textarea id="editContent" style="min-height:115px;"></textarea></div>
-      <div class="field"><label>AI 暖心小語</label><input type="text" id="editAiNote" /></div>
+      <div class="field"><label>相關人物 / 地點</label><input type="text" id="editTarget" inputmode="text" lang="zh-TW" /></div>
+      <div class="field"><label>一句話摘要</label><input type="text" id="editTitle" inputmode="text" lang="zh-TW" /></div>
+      <div class="field"><label>完整日記內容</label><textarea id="editContent" inputmode="text" lang="zh-TW" style="min-height:115px;"></textarea></div>
+      <div class="field"><label>AI 暖心小語</label><input type="text" id="editAiNote" inputmode="text" lang="zh-TW" /></div>
       <div class="modal-actions">
         <button class="btn btn-secondary" onclick="closeModal('editModal')">取消</button>
         <button class="btn btn-primary" id="btnSaveEdit" onclick="submitEdit()">儲存修改</button>
@@ -1548,7 +1548,12 @@
       document.getElementById('settingsModal').classList.add('open');
     }
 
-    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+    function closeModal(id) {
+      if (document.activeElement && typeof document.activeElement.blur === 'function') {
+        document.activeElement.blur();
+      }
+      document.getElementById(id).classList.remove('open');
+    }
 
     async function submitSettings() {
       const url = document.getElementById('cfgGasUrl').value.trim();
