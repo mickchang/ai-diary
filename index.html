@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="zh-Hant" data-version="v3.8">
+<html lang="zh-Hant" data-version="v3.9">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#faf7f2" />
-  <title>我的AI日記 v3.8</title>
+  <title>我的AI日記 v3.9</title>
   <link rel="icon" type="image/png" href="https://img.icons8.com/3d-fluency/96/journal.png" />
   <link rel="apple-touch-icon" href="https://img.icons8.com/3d-fluency/96/journal.png" />
   <style>
@@ -270,6 +270,7 @@
     .mini-btn { background: #faf7f2; border: 1px solid var(--border); color: var(--muted); border-radius: 6px; padding: 4px 10px; font-size: 0.78rem; cursor: pointer; white-space: nowrap; }
     .mini-btn:disabled { opacity: 0.55; cursor: not-allowed; }
     .mini-btn.run-btn { background: var(--wish); color: #ffffff; border-color: var(--wish); font-weight: bold; }
+    .mini-btn.del-btn { color: var(--danger); border-color: #fecaca; background: #fef2f2; }
     mark { background: var(--highlight); color: #000; padding: 0 3px; border-radius: 3px; font-weight: bold; }
     .empty { text-align: center; color: var(--muted); padding: 22px 0; font-size: 0.92rem; }
 
@@ -324,9 +325,10 @@
     .ledger-items-box { max-height: 210px; overflow-y: auto; border: 1px solid var(--border); border-radius: 10px; background: #ffffff; padding: 6px 8px; }
     .ledger-item-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 2px; border-bottom: 1px dashed #ede6dc; font-size: 0.83rem; gap: 8px; }
     .ledger-item-row:last-child { border-bottom: none; }
-    .ledger-item-main { color: var(--text); line-height: 1.4; }
+    .ledger-item-main { color: var(--text); line-height: 1.4; flex: 1; }
     .ledger-item-sub { font-size: 0.74rem; color: var(--muted); }
     .ledger-item-sub a { color: #0369a1; text-decoration: none; font-weight: bold; }
+    .ledger-item-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
     .ledger-item-amt { font-weight: bold; color: var(--accent); white-space: nowrap; }
 
     /* 願望清單彈窗專屬樣式 */
@@ -355,7 +357,7 @@
 
   <div class="app">
     <header>
-      <h1>📔 我的AI日記 <span class="ver-tag">v3.8</span></h1>
+      <h1>📔 我的AI日記 <span class="ver-tag">v3.9</span></h1>
       <div class="header-right">
         <span class="stat-pill" id="headerStats">尚未連線</span>
         <button class="wish-btn" id="btnOpenWish" onclick="openWishModal()">🌟 願望</button>
@@ -869,7 +871,7 @@
               ${isArchived
                 ? `<button class="mini-btn" ${wishBusy ? 'disabled' : ''} onclick="changeWishStatus(${w.row}, '⏳ 待處理')">↩️ 重送待辦</button>`
                 : `<button class="mini-btn" ${wishBusy ? 'disabled' : ''} onclick="changeWishStatus(${w.row}, '📦 已封存')">📦 封存</button>`}
-              <button class="mini-btn" style="color:var(--danger);" ${wishBusy ? 'disabled' : ''} onclick="removeWish(${w.row})">🗑️ 刪除</button>
+              <button class="mini-btn del-btn" ${wishBusy ? 'disabled' : ''} onclick="removeWish(${w.row})">🗑️ 刪除</button>
             </div>
           </div>
         `;
@@ -916,12 +918,9 @@
 
     async function handleRunAllWishes() {
       const pending = wishCache.filter(w => w.status.includes('待處理'));
-      if (pending.length === 0) {
-        setWishStatus('目前沒有待處理的願望項目喔！');
-        return;
-      }
+      if (pending.length === 0) { setWishStatus('目前沒有待處理的願望項目喔！'); return; }
       setWishBusy(true);
-      setWishStatus(`🌐 正在批次聯網查詢待辦願望（最多先查 3 筆，請稍候）...`);
+      setWishStatus('🌐 正在批次聯網查詢待辦願望（最多先查 3 筆，請稍候）...');
       try {
         const data = await callGas('runAllPendingWishes');
         wishCache = data.wishes || [];
@@ -1042,10 +1041,25 @@
               <div><strong>${escapeHtml(e.itemName)}</strong> <span style="color:var(--muted); font-size:0.76rem;">[${escapeHtml(e.category)}]</span></div>
               <div class="ledger-item-sub">${escapeHtml(e.month)}/${escapeHtml(e.day)} ${escapeHtml(e.time)}${e.note ? ' · ' + escapeHtml(e.note) : ''}${locHtml}</div>
             </div>
-            <div class="ledger-item-amt">$${Number(e.amount).toLocaleString()}</div>
+            <div class="ledger-item-right">
+              <span class="ledger-item-amt">$${Number(e.amount).toLocaleString()}</span>
+              <button type="button" class="mini-btn del-btn" style="padding:2px 6px; font-size:0.74rem;" onclick="removeExpenseEntry(${e.row}, '${escapeHtml(e.itemName).replace(/'/g, "\\'")}', ${e.amount})">🗑️</button>
+            </div>
           </div>
         `;
       }).join('');
+    }
+
+    async function removeExpenseEntry(row, itemName, amount) {
+      if (!confirm(`確定要刪除這筆帳目嗎？\n${itemName}（$${Number(amount).toLocaleString()}）`)) return;
+      try {
+        await callGas('deleteExpenseEntry', { row: row });
+        const curYear = document.getElementById('ledgerYearSelect').value;
+        await loadLedgerData(curYear);
+        loadInit();
+      } catch (err) {
+        alert('刪除記帳失敗：' + err.message);
+      }
     }
 
     // ===== 雙角色 × 雙 API 引擎 × 音色來源 =====
@@ -1787,17 +1801,20 @@
       try {
         const loc = await getLocationForSave();
         const res = await callGas('saveConversationToDiary', { chatHistory: payloadHistory, location: loc });
-        const n = res.entries.length;
-        const cats = res.entries.map(e => `${e.category}(${e.mood})`).join('、');
+        const n = (res.entries || []).length;
+        const cats = (res.entries || []).map(e => `${e.category}(${e.mood})`).join('、');
         const expCount = (res.expenses || []).length;
         const wishCount = (res.wishes || []).length;
-        const expNote = expCount > 0 ? `｜💰 記帳 ${expCount} 筆（$${Number(res.expenseTotal || 0).toLocaleString()}）` : '';
-        const wishNote = wishCount > 0 ? `｜🌟 新增 ${wishCount} 筆願望（點右上角🌟可上網查）` : '';
-        const locNote = res.locationLabel ? `｜📍 ${res.locationLabel}` : '';
+
+        const parts = [];
+        if (n > 0) parts.push(`日記 ${n} 篇：${cats}`);
+        if (expCount > 0) parts.push(`💰 記帳 ${expCount} 筆（$${Number(res.expenseTotal || 0).toLocaleString()}）`);
+        if (wishCount > 0) parts.push(`🌟 願望 ${wishCount} 筆（點右上角🌟可上網查）`);
+        if (res.locationLabel) parts.push(`📍 ${res.locationLabel}`);
 
         chatHistory = []; clearDraftLocal(); renderChatStream();
-        setChatStatus(`✅ 已寫入日記（${n} 篇：${cats}${expNote}${wishNote}${locNote}）`, 'ok');
-        playAudioChunks(res.confirmAudioChunks, '已經幫你整理並寫進今天的日記本囉！', false, res.confirmTotalChunks);
+        setChatStatus(`✅ 已存檔（${parts.join('｜')}）`, 'ok');
+        playAudioChunks(res.confirmAudioChunks, '已經幫你存檔完成囉！', false, res.confirmTotalChunks);
         loadInit();
       } catch (err) { setChatStatus(`❌ 存檔失敗：${err.message}（對話已完整保留，可重試）`, 'err'); }
       finally { setChatBusy(false); }
@@ -1858,10 +1875,29 @@
             <div class="card-title">${highlightText(item.title, keywords)}</div>
             <div class="card-body">${highlightText(item.content, keywords)}</div>
             ${item.aiNote ? `<div class="ai-note-box">💛 ${escapeHtml(item.aiNote)}</div>` : ''}
-            <div class="card-foot"><button class="mini-btn" onclick="openEditModal(${item.row})">微調</button></div>
+            <div class="card-foot">
+              <button class="mini-btn" onclick="openEditModal(${item.row})">✏️ 微調</button>
+              <button class="mini-btn del-btn" onclick="removeDiaryEntry(${item.row})">🗑️ 刪除</button>
+            </div>
           </div>
         `;
       }).join('');
+    }
+
+    async function removeDiaryEntry(row) {
+      const item = itemMap[row];
+      const titleHint = item ? `\n「${item.title || item.content.slice(0, 18)}」` : '';
+      if (!confirm(`確定要刪除這篇日記嗎？刪除後無法復原喔！${titleHint}`)) return;
+      try {
+        await callGas('deleteDiaryEntry', { row: row });
+        setChatStatus('🗑️ 已刪除該篇日記', 'ok');
+        await loadInit();
+        if (document.getElementById('panelSearch').classList.contains('active') && lastSearchMode) {
+          handleSearch(lastSearchMode);
+        }
+      } catch (err) {
+        alert('刪除日記失敗：' + err.message);
+      }
     }
 
     function openEditModal(row) {
