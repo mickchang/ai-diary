@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="zh-Hant" data-version="v3.9">
+<html lang="zh-Hant" data-version="v4.0">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#faf7f2" />
-  <title>我的AI日記 v3.9</title>
+  <title>我的AI日記 v4.0</title>
   <link rel="icon" type="image/png" href="https://img.icons8.com/3d-fluency/96/journal.png" />
   <link rel="apple-touch-icon" href="https://img.icons8.com/3d-fluency/96/journal.png" />
   <style>
@@ -20,9 +20,6 @@
       --primary-soft: #fef3c7;
       --accent: #0f766e;
       --accent-bg: #f0fdfa;
-      --wish: #7c3aed;
-      --wish-bg: #f5f3ff;
-      --wish-border: #c4b5fd;
       --live: #059669;
       --live-bg: #ecfdf5;
       --live-border: #6ee7b7;
@@ -48,34 +45,29 @@
       margin-bottom: 10px; gap: 6px; flex-wrap: wrap;
     }
     h1 {
-      font-size: 1.06rem; margin: 0; color: #78350f;
-      white-space: nowrap; display: flex; align-items: center; gap: 4px;
+      font-size: 1.08rem; margin: 0; color: #78350f;
+      white-space: nowrap; display: flex; align-items: center; gap: 5px;
     }
     .ver-tag {
-      font-size: 0.64rem; font-weight: bold; color: #78716c;
-      background: #ede6dc; padding: 2px 5px; border-radius: 6px;
+      font-size: 0.65rem; font-weight: bold; color: #78716c;
+      background: #ede6dc; padding: 2px 6px; border-radius: 6px;
     }
-    .header-right { display: flex; align-items: center; gap: 5px; flex-shrink: 0; flex-wrap: wrap; }
+    .header-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; flex-wrap: wrap; }
     .stat-pill {
       background: var(--primary-soft); color: var(--primary); font-weight: bold;
-      font-size: 0.74rem; padding: 5px 7px; border-radius: 999px; white-space: nowrap;
+      font-size: 0.76rem; padding: 5px 8px; border-radius: 999px; white-space: nowrap;
     }
     .icon-btn {
       background: var(--card); border: 1.5px solid var(--border); color: var(--text);
-      border-radius: 9px; padding: 5px 8px; font-size: 0.78rem; font-weight: bold;
+      border-radius: 9px; padding: 5px 9px; font-size: 0.8rem; font-weight: bold;
       cursor: pointer; white-space: nowrap;
     }
     .ledger-btn {
       background: var(--accent-bg); border: 1.5px solid #5eead4; color: var(--accent);
-      border-radius: 9px; padding: 5px 8px; font-size: 0.78rem; font-weight: bold;
+      border-radius: 9px; padding: 5px 9px; font-size: 0.8rem; font-weight: bold;
       cursor: pointer; white-space: nowrap;
     }
-    .wish-btn {
-      background: var(--wish-bg); border: 1.5px solid var(--wish-border); color: var(--wish);
-      border-radius: 9px; padding: 5px 8px; font-size: 0.78rem; font-weight: bold;
-      cursor: pointer; white-space: nowrap;
-    }
-    .ledger-btn:active, .wish-btn:active { transform: scale(0.97); }
+    .ledger-btn:active { transform: scale(0.97); }
 
     .tabs {
       display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
@@ -269,7 +261,6 @@
     .card-foot { display: flex; justify-content: flex-end; margin-top: 7px; gap: 6px; flex-wrap: wrap; }
     .mini-btn { background: #faf7f2; border: 1px solid var(--border); color: var(--muted); border-radius: 6px; padding: 4px 10px; font-size: 0.78rem; cursor: pointer; white-space: nowrap; }
     .mini-btn:disabled { opacity: 0.55; cursor: not-allowed; }
-    .mini-btn.run-btn { background: var(--wish); color: #ffffff; border-color: var(--wish); font-weight: bold; }
     .mini-btn.del-btn { color: var(--danger); border-color: #fecaca; background: #fef2f2; }
     mark { background: var(--highlight); color: #000; padding: 0 3px; border-radius: 3px; font-weight: bold; }
     .empty { text-align: center; color: var(--muted); padding: 22px 0; font-size: 0.92rem; }
@@ -331,24 +322,6 @@
     .ledger-item-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
     .ledger-item-amt { font-weight: bold; color: var(--accent); white-space: nowrap; }
 
-    /* 願望清單彈窗專屬樣式 */
-    .wish-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
-    .wish-head h2 { margin: 0; color: var(--wish); }
-    .wish-add-box { background: var(--wish-bg); border: 1px solid var(--wish-border); border-radius: 12px; padding: 10px; margin-bottom: 10px; }
-    .wish-add-row { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
-    .wish-filter-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 10px; }
-    .wish-f-btn { border: 1px solid var(--border); background: #faf7f2; color: var(--muted); border-radius: 8px; padding: 6px 4px; font-size: 0.78rem; font-weight: bold; cursor: pointer; }
-    .wish-f-btn.active { background: var(--wish); color: #fff; border-color: var(--wish); }
-    .wish-card { background: #ffffff; border: 1.5px solid var(--border); border-radius: 12px; padding: 11px 12px; margin-bottom: 9px; }
-    .wish-card.done { border-color: #6ee7b7; background: #f0fdf4; }
-    .wish-type-tag { background: var(--wish-bg); color: var(--wish); border: 1px solid var(--wish-border); font-size: 0.75rem; font-weight: bold; padding: 2px 7px; border-radius: 6px; }
-    .wish-st-tag { font-size: 0.75rem; font-weight: bold; padding: 2px 7px; border-radius: 999px; background: #fef3c7; color: #92400e; }
-    .wish-card.done .wish-st-tag { background: #d1fae5; color: #065f46; }
-    .wish-result-box { margin-top: 8px; padding: 9px 10px; border-radius: 9px; background: #ffffff; border: 1px solid #a7f3d0; font-size: 0.88rem; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
-    .wish-result-box a { color: #2563eb; font-weight: bold; text-decoration: underline; word-break: break-all; }
-    .wish-tip-box { margin-top: 10px; padding: 9px 10px; border-radius: 10px; background: #faf7f2; border: 1px dashed var(--wish-border); font-size: 0.78rem; color: var(--muted); line-height: 1.5; }
-    .wish-status-bar { font-size: 0.82rem; font-weight: bold; color: var(--wish); margin-bottom: 8px; min-height: 18px; }
-
     #keepAwakeVideo { position: fixed; bottom: 0; right: 0; width: 2px; height: 2px; opacity: 0.01; pointer-events: none; z-index: -1; }
   </style>
 </head>
@@ -357,10 +330,9 @@
 
   <div class="app">
     <header>
-      <h1>📔 我的AI日記 <span class="ver-tag">v3.9</span></h1>
+      <h1>📔 我的AI日記 <span class="ver-tag">v4.0</span></h1>
       <div class="header-right">
         <span class="stat-pill" id="headerStats">尚未連線</span>
-        <button class="wish-btn" id="btnOpenWish" onclick="openWishModal()">🌟 願望</button>
         <button class="ledger-btn" onclick="openLedgerModal()">💰 帳本</button>
         <button class="icon-btn" onclick="openSettings()">⚙️ 設定</button>
       </div>
@@ -387,7 +359,7 @@
           </button>
           <button type="button" class="engine-btn" id="btnEngineLive" onclick="switchEngineMode('live')">
             <span>📞 Live 即時電話</span>
-            <small>半秒回應・原生語音</small>
+            <small>斷線自動秒切文字備援</small>
           </button>
         </div>
 
@@ -469,7 +441,7 @@
         </div>
 
         <div class="opt-row">
-          <span>✨ 存檔自動分類＋記帳＋GPS街道定位＋抓願望</span>
+          <span>✨ 存檔自動分類＋記帳＋GPS街道定位</span>
           <button type="button" class="mini-btn" id="btnQuickRaw" onclick="handleQuickRawSave()">⚡ 免對話直接存</button>
         </div>
 
@@ -541,51 +513,6 @@
         </div>
       </div>
     </section>
-  </div>
-
-  <!-- 願望清單彈窗（內建 Gemini 聯網查詢） -->
-  <div class="modal-bg" id="wishModal">
-    <div class="modal">
-      <div class="wish-head">
-        <h2>🌟 我的願望清單</h2>
-        <div style="display:flex; gap:6px;">
-          <button type="button" class="mini-btn run-btn" id="btnRunAllWishes" onclick="handleRunAllWishes()">🚀 一鍵全查</button>
-          <button type="button" class="mini-btn" onclick="loadWishes()">🔄 重整</button>
-        </div>
-      </div>
-
-      <div class="wish-add-box">
-        <div style="font-size:0.8rem; font-weight:bold; color:var(--wish);">➕ 手動新增願望（或聊日記時自動抓取）</div>
-        <div class="wish-add-row">
-          <select id="newWishType" style="width:108px; padding:7px; font-size:0.85rem;">
-            <option value="購物比價">購物比價</option>
-            <option value="美食出遊">美食出遊</option>
-            <option value="心情放鬆">心情放鬆</option>
-            <option value="生活查詢">生活查詢</option>
-          </select>
-          <input type="text" id="newWishContent" placeholder="例：找 Garmin 某型號最低價網站..." style="flex:1; min-width:140px; padding:7px 9px; font-size:0.9rem;" onkeydown="if(event.key==='Enter') handleAddManualWish(true)" />
-        </div>
-        <div style="display:flex; gap:6px; margin-top:7px;">
-          <button type="button" class="btn" style="background:var(--wish); color:#fff; padding:8px 10px; font-size:0.84rem;" id="btnAddWishSearch" onclick="handleAddManualWish(true)">🚀 新增並立即聯網查</button>
-          <button type="button" class="btn btn-secondary" style="flex:0.55; padding:8px 8px; font-size:0.82rem;" id="btnAddWishOnly" onclick="handleAddManualWish(false)">先存待辦</button>
-        </div>
-      </div>
-
-      <div class="wish-filter-row">
-        <button type="button" class="wish-f-btn active" id="wfAll" onclick="setWishFilter('ALL')">全部</button>
-        <button type="button" class="wish-f-btn" id="wfDone" onclick="setWishFilter('DONE')">✅ 已查好</button>
-        <button type="button" class="wish-f-btn" id="wfPending" onclick="setWishFilter('PENDING')">⏳ 待處理</button>
-        <button type="button" class="wish-f-btn" id="wfArchive" onclick="setWishFilter('ARCHIVE')">📦 已封存</button>
-      </div>
-
-      <div class="wish-status-bar" id="wishStatusBar"></div>
-      <div id="wishListContainer"><div class="empty">⏳ 正在讀取願望清單...</div></div>
-
-      <div class="wish-tip-box">
-        💡 本頁已內建 Gemini 聯網 Google 搜尋功能：點「🚀 立即上網查」或「🚀 一鍵全查」，就會直接上網查價、找美食並附上真實可點擊網址，同步存入你的試算表「願望清單」分頁。
-      </div>
-      <div class="modal-actions"><button class="btn btn-primary" onclick="closeModal('wishModal')">關閉</button></div>
-    </div>
   </div>
 
   <!-- 我的帳本彈窗 -->
@@ -697,9 +624,6 @@
     let cachedGps = null;
     let ledgerCache = null;
     let ledgerSelectedPeriod = 'ALL';
-    let wishCache = [];
-    let wishFilter = 'ALL';
-    let wishBusy = false;
 
     let chatHistory = [];
     let defaultGreeting = '早安！按上方大按鈕說話（想講多久都可以），講完再按送出即可！';
@@ -717,7 +641,7 @@
 
     let wakeLockEnabled = true, wakeLockSentinel = null, keepAwakeTimer = null, keepAwakeStream = null, keepAwakeFlip = false;
 
-    let liveWs = null, liveActive = false, liveReady = false, liveMuted = false;
+    let liveWs = null, liveActive = false, liveReady = false, liveMuted = false, liveUserInitiatedClose = false;
     let userTurnOpen = false, finishingTurn = false, waitingForAiReply = false, liveAiGenerating = false;
     let lastAiActivityAt = 0, ignoreIncomingAiAudio = false, autoForceGateUntil = 0;
     let playEndCheckTimer = null, finishTurnTimer = null, replyWatchdogTimer = null;
@@ -793,167 +717,6 @@
       if (coords) return `https://www.google.com/maps?q=${encodeURIComponent(coords)}`;
       if (label) return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(label)}`;
       return '';
-    }
-
-    // ===== 願望清單（內建 Gemini 聯網 Google 搜尋） =====
-
-    async function openWishModal() {
-      if (!isConnected) { alert('請先完成連線設定'); openSettings(); return; }
-      document.getElementById('wishModal').classList.add('open');
-      setWishStatus('');
-      await loadWishes();
-    }
-
-    function setWishStatus(msg) {
-      const el = document.getElementById('wishStatusBar');
-      if (el) el.textContent = msg || '';
-    }
-
-    function setWishBusy(busy) {
-      wishBusy = busy;
-      ['btnRunAllWishes', 'btnAddWishSearch', 'btnAddWishOnly'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.disabled = busy;
-      });
-      renderWishList();
-    }
-
-    async function loadWishes() {
-      const box = document.getElementById('wishListContainer');
-      box.innerHTML = '<div class="empty">⏳ 正在讀取願望清單...</div>';
-      try {
-        const data = await callGas('getWishes');
-        wishCache = data.wishes || [];
-        updateWishBadge(data.doneCount || 0, data.pendingCount || 0);
-        renderWishList();
-      } catch (err) { box.innerHTML = `<div class="empty">❌ 讀取失敗：${escapeHtml(err.message)}</div>`; }
-    }
-
-    function updateWishBadge(doneCount, pendingCount) {
-      const btn = document.getElementById('btnOpenWish');
-      if (!btn) return;
-      const totalActive = Number(doneCount || 0) + Number(pendingCount || 0);
-      btn.textContent = totalActive > 0 ? `🌟 願望(${totalActive})` : '🌟 願望';
-    }
-
-    function setWishFilter(f) {
-      wishFilter = f;
-      ['All', 'Done', 'Pending', 'Archive'].forEach(k => { document.getElementById('wf' + k).classList.toggle('active', k.toUpperCase() === f); });
-      renderWishList();
-    }
-
-    function linkifyHtml(text) {
-      return escapeHtml(text).replace(/(https?:\/\/[^\s<>"']+)/g, url => `<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`);
-    }
-
-    function renderWishList() {
-      const box = document.getElementById('wishListContainer');
-      let list = wishCache.slice();
-      if (wishFilter === 'DONE') list = list.filter(w => w.status.includes('已完成'));
-      else if (wishFilter === 'PENDING') list = list.filter(w => w.status.includes('待處理'));
-      else if (wishFilter === 'ARCHIVE') list = list.filter(w => w.status.includes('已封存'));
-
-      if (list.length === 0) { box.innerHTML = '<div class="empty">目前沒有符合條件的願望項目</div>'; return; }
-
-      box.innerHTML = list.map(w => {
-        const isDone = w.status.includes('已完成');
-        const isArchived = w.status.includes('已封存');
-        return `
-          <div class="wish-card ${isDone ? 'done' : ''}">
-            <div class="card-top">
-              <span class="card-date">${escapeHtml(w.date)} ${escapeHtml(w.time)}</span>
-              <div class="badges"><span class="wish-type-tag">${escapeHtml(w.type)}</span><span class="wish-st-tag">${escapeHtml(w.status)}</span></div>
-            </div>
-            <div class="card-title" style="font-size:0.96rem;">${escapeHtml(w.content)}</div>
-            ${w.result ? `<div class="wish-result-box"><div style="font-size:0.75rem;color:var(--accent);font-weight:bold;margin-bottom:4px;">🌐 AI 聯網查詢結果（${escapeHtml(w.updatedAt || '已更新')}）</div>${linkifyHtml(w.result)}</div>` : ''}
-            <div class="card-foot">
-              ${!isArchived ? `<button class="mini-btn run-btn" ${wishBusy ? 'disabled' : ''} onclick="handleRunSingleWish(${w.row})">${isDone ? '🔄 重新上網查' : '🚀 立即上網查'}</button>` : ''}
-              ${isArchived
-                ? `<button class="mini-btn" ${wishBusy ? 'disabled' : ''} onclick="changeWishStatus(${w.row}, '⏳ 待處理')">↩️ 重送待辦</button>`
-                : `<button class="mini-btn" ${wishBusy ? 'disabled' : ''} onclick="changeWishStatus(${w.row}, '📦 已封存')">📦 封存</button>`}
-              <button class="mini-btn del-btn" ${wishBusy ? 'disabled' : ''} onclick="removeWish(${w.row})">🗑️ 刪除</button>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    async function handleAddManualWish(autoSearch) {
-      const input = document.getElementById('newWishContent');
-      const content = input.value.trim();
-      if (!content) return;
-      setWishBusy(true);
-      setWishStatus(autoSearch ? '🌐 正在新增並透過 Google 即時聯網查詢中（約 5～10 秒）...' : '⏳ 正在新增至願望清單...');
-      try {
-        const data = await callGas('addManualWish', {
-          wishType: document.getElementById('newWishType').value,
-          content: content,
-          autoSearch: Boolean(autoSearch)
-        });
-        input.value = '';
-        wishCache = data.wishes || [];
-        updateWishBadge(data.doneCount || 0, data.pendingCount || 0);
-        setWishStatus(autoSearch ? '✅ 已查完並同步寫入願望清單！' : '✅ 已加入待處理清單');
-      } catch (err) {
-        setWishStatus('❌ 失敗：' + err.message);
-      } finally {
-        setWishBusy(false);
-      }
-    }
-
-    async function handleRunSingleWish(row) {
-      setWishBusy(true);
-      setWishStatus('🌐 正在透過 Google 即時聯網查詢最新價格／評價與網址...');
-      try {
-        const data = await callGas('runWishResearch', { row: row });
-        wishCache = data.wishes || [];
-        updateWishBadge(data.doneCount || 0, data.pendingCount || 0);
-        setWishStatus('✅ 查詢完成，結果與連結已更新！');
-      } catch (err) {
-        setWishStatus('❌ 聯網查詢失敗：' + err.message);
-      } finally {
-        setWishBusy(false);
-      }
-    }
-
-    async function handleRunAllWishes() {
-      const pending = wishCache.filter(w => w.status.includes('待處理'));
-      if (pending.length === 0) { setWishStatus('目前沒有待處理的願望項目喔！'); return; }
-      setWishBusy(true);
-      setWishStatus('🌐 正在批次聯網查詢待辦願望（最多先查 3 筆，請稍候）...');
-      try {
-        const data = await callGas('runAllPendingWishes');
-        wishCache = data.wishes || [];
-        updateWishBadge(data.doneCount || 0, data.pendingCount || 0);
-        setWishStatus('✅ 批次聯網查詢完成！');
-      } catch (err) {
-        setWishStatus('❌ 批次查詢失敗：' + err.message);
-      } finally {
-        setWishBusy(false);
-      }
-    }
-
-    async function changeWishStatus(row, status) {
-      setWishBusy(true);
-      try {
-        const data = await callGas('updateWishStatus', { row: row, status: status });
-        wishCache = data.wishes || [];
-        updateWishBadge(data.doneCount || 0, data.pendingCount || 0);
-        setWishStatus('');
-      } catch (err) { alert('更新狀態失敗：' + err.message); }
-      finally { setWishBusy(false); }
-    }
-
-    async function removeWish(row) {
-      if (!confirm('確定要刪除這筆願望嗎？')) return;
-      setWishBusy(true);
-      try {
-        const data = await callGas('deleteWish', { row: row });
-        wishCache = data.wishes || [];
-        updateWishBadge(data.doneCount || 0, data.pendingCount || 0);
-        setWishStatus('');
-      } catch (err) { alert('刪除失敗：' + err.message); }
-      finally { setWishBusy(false); }
     }
 
     // ===== 我的帳本 =====
@@ -1202,7 +965,7 @@
       if (!liveActive) document.getElementById('liveStatusText').textContent = isWife ? '老婆即時語音通話' : 'Gemini Live 即時語音通話';
       document.getElementById('btnStartLive').textContent = isWife ? '📞 打給老婆（Live 語音）' : '📞 開始 Live 語音通話';
       document.getElementById('btnSendChat').textContent = isWife ? '❤️ 傳給老婆' : '💬 送出聊一下';
-      document.getElementById('chatInput').placeholder = isWife ? `想打字／注音或按鍵盤 🎙️ 跟老婆聊都可以（走 ${tm}）...` : `點這裡打字或按鍵盤 🎙️ 聊日常、記帳或許願（走 ${tm}）...`;
+      document.getElementById('chatInput').placeholder = isWife ? `想打字／注音或按鍵盤 🎙️ 跟老婆聊都可以（走 ${tm}）...` : `點這裡打字或按鍵盤 🎙️ 聊日常、記帳（走 ${tm}）...`;
       const toolLabel = document.getElementById('toolbarLabel');
       toolLabel.textContent = isWife ? '關閉「朗讀」即為純文字快聊' : '亦可隨時打字／注音或按鍵盤 🎙️';
       toolLabel.style.color = isWife ? '#9f1239' : '#78350f';
@@ -1253,7 +1016,7 @@
       return json.data;
     }
 
-    // ===== Gemini Live 即時語音引擎 =====
+    // ===== Gemini Live 即時語音引擎（含斷線自動秒切 2.5 文字 API 備援） =====
 
     function isAudioPlayingNow() { return Boolean(playCtx && nextPlayTime > 0 && playCtx.currentTime < (nextPlayTime + 0.15)); }
 
@@ -1351,8 +1114,9 @@
         const voiceName = document.getElementById('liveVoiceSelect').value || 'Aoede';
 
         const wsUrl = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=' + encodeURIComponent(ctxData.apiKey);
-        liveActive = true; liveReady = false; liveMuted = false; userTurnOpen = false; finishingTurn = false;
-        waitingForAiReply = false; liveAiGenerating = false; lastAiActivityAt = 0; ignoreIncomingAiAudio = false; autoForceGateUntil = 0;
+        liveActive = true; liveReady = false; liveMuted = false; liveUserInitiatedClose = false;
+        userTurnOpen = false; finishingTurn = false; waitingForAiReply = false; liveAiGenerating = false;
+        lastAiActivityAt = 0; ignoreIncomingAiAudio = false; autoForceGateUntil = 0;
         liveUserBuf = ''; liveAiBuf = ''; updateMuteButton();
         setLiveUi(true, isWife ? '⏳ 正在撥通電話給老婆...' : '⏳ 正在接通 Gemini Live 語音通道...');
         liveWs = new WebSocket(wsUrl);
@@ -1411,10 +1175,39 @@
           } catch (parseErr) {}
         };
 
-        liveWs.onerror = () => { if (liveActive) setChatStatus('❌ Live 語音連線發生錯誤', 'err'); };
-        liveWs.onclose = () => { if (liveActive) cleanupLiveResources(); };
-      } catch (err) { cleanupLiveResources(); setChatStatus('❌ 無法開啟 Live 語音：' + (err.message || err), 'err'); }
-      finally { btn.disabled = false; }
+        liveWs.onerror = () => { if (liveActive) setChatStatus('⚠️ Live 語音連線波動，準備切換備援模式...', 'err'); };
+        liveWs.onclose = (ev) => {
+          if (!liveActive) return;
+          if (liveUserInitiatedClose) {
+            cleanupLiveResources(false);
+            return;
+          }
+          // 非使用者主動掛斷 → 自動秒切回 gemini-2.5-flash 文字 API 模式
+          const interruptedMidReply = waitingForAiReply || liveAiGenerating || Boolean(liveAiBuf.trim());
+          // 若 AI 講到一半被切斷，捨棄殘缺的半句 liveAiBuf，保留使用者剛說的話交給 2.5-flash 完整補答
+          cleanupLiveResources(interruptedMidReply);
+          engineMode = 'classic';
+          connConfig.engineMode = 'classic';
+          saveLocalConnPrefs();
+          applyEngineModeUi();
+
+          const codeNote = `代碼 ${ev.code}${ev.reason ? '：' + ev.reason : ''}`;
+          const tm = getActiveTextModelName();
+          if (interruptedMidReply && chatHistory.length > 0 && chatHistory[chatHistory.length - 1].role === 'user') {
+            if (ttsEnabled) unlockAudioPlayer();
+            requestClassicReplyFromHistory(`⚡ Live 中斷（${codeNote}），已秒切 ${tm} 接手補完回答...`);
+          } else {
+            setChatStatus(`⚡ Live 已中斷（${codeNote}），已自動切換回 ${tm} 文字 API 模式繼續聊`, 'err');
+          }
+        };
+      } catch (err) {
+        cleanupLiveResources(false);
+        engineMode = 'classic';
+        connConfig.engineMode = 'classic';
+        saveLocalConnPrefs();
+        applyEngineModeUi();
+        setChatStatus(`⚡ 無法開啟 Live（${err.message || err}），已自動切換回 ${getActiveTextModelName()} 文字模式`, 'err');
+      } finally { btn.disabled = false; }
     }
 
     function startMicStreaming() {
@@ -1484,22 +1277,26 @@
     }
 
     function flushLivePlayback() { activeAudioSources.forEach(src => { try { src.stop(); } catch (e) {} }); activeAudioSources = []; if (playCtx) nextPlayTime = playCtx.currentTime; }
-    function commitLiveBuffers() {
+    function commitLiveBuffers(dropIncompleteAi) {
       let changed = false;
       if (liveUserBuf.trim()) { chatHistory.push({ role: 'user', text: liveUserBuf.trim() }); liveUserBuf = ''; changed = true; }
-      if (liveAiBuf.trim()) { chatHistory.push({ role: 'model', text: liveAiBuf.trim() }); liveAiBuf = ''; changed = true; }
-      if (changed) { saveDraftLocal(); renderChatStream(); }
+      if (dropIncompleteAi) {
+        liveAiBuf = '';
+      } else if (liveAiBuf.trim()) {
+        chatHistory.push({ role: 'model', text: liveAiBuf.trim() }); liveAiBuf = ''; changed = true;
+      }
+      if (changed || dropIncompleteAi) { saveDraftLocal(); renderChatStream(); }
     }
 
     function toggleLiveMute() { liveMuted = !liveMuted; updateMuteButton(); }
     function updateMuteButton() { const btn = document.getElementById('btnMuteLive'); if (btn) { btn.textContent = liveMuted ? '🔇 已靜音' : '🎙️ 收音中'; btn.classList.toggle('muted', liveMuted); } }
 
-    function cleanupLiveResources() {
+    function cleanupLiveResources(dropIncompleteAi) {
       liveActive = false; liveReady = false; userTurnOpen = false; finishingTurn = false; waitingForAiReply = false; liveAiGenerating = false; ignoreIncomingAiAudio = false; autoForceGateUntil = 0;
       if (playEndCheckTimer) { clearTimeout(playEndCheckTimer); playEndCheckTimer = null; }
       if (finishTurnTimer) { clearTimeout(finishTurnTimer); finishTurnTimer = null; }
       if (replyWatchdogTimer) { clearTimeout(replyWatchdogTimer); replyWatchdogTimer = null; }
-      commitLiveBuffers(); flushLivePlayback();
+      commitLiveBuffers(Boolean(dropIncompleteAi)); flushLivePlayback();
       if (liveWs) { try { liveWs.onclose = null; liveWs.close(); } catch (e) {} liveWs = null; }
       if (micProcessor) { try { micProcessor.disconnect(); } catch (e) {} micProcessor = null; }
       if (micSource) { try { micSource.disconnect(); } catch (e) {} micSource = null; }
@@ -1510,7 +1307,8 @@
     }
 
     function stopLiveCall(andSave) {
-      cleanupLiveResources();
+      liveUserInitiatedClose = true;
+      cleanupLiveResources(false);
       if (andSave) { if (chatHistory.length > 0) { if (ttsEnabled) unlockAudioPlayer(); runSaveConversation(); } else setChatStatus('📞 已掛斷（剛才尚未產生對話紀錄）', ''); }
       else setChatStatus('📞 已掛斷，上方逐字稿已保留，可繼續聊或按「📖 聊完存日記」', '');
     }
@@ -1671,7 +1469,7 @@
     }
 
     function resetChat() {
-      if (liveActive) cleanupLiveResources();
+      if (liveActive) { liveUserInitiatedClose = true; cleanupLiveResources(false); }
       if (classicListening) cancelClassicRecognition();
       stopAllAudio(); chatHistory = []; liveUserBuf = ''; liveAiBuf = '';
       document.getElementById('chatInput').value = ''; clearDraftLocal(); setChatStatus('', ''); renderChatStream();
@@ -1686,7 +1484,6 @@
         isConnected = true; appConfig = data.config || appConfig;
         if (!appConfig.textModel) appConfig.textModel = 'gemini-2.5-flash';
         styleCount = Number(data.styleCount || 0);
-        updateWishBadge(data.wishDoneCount || 0, data.wishPendingCount || 0);
         if (data.greeting) defaultGreeting = data.greeting;
         if (data.wifeGreeting) wifeGreeting = data.wifeGreeting;
         applyChatModeUi(); applyEngineModeUi();
@@ -1768,11 +1565,15 @@
 
     async function sendChatMessage(text) {
       chatHistory.push({ role: 'user', text: text }); saveDraftLocal(); renderChatStream();
+      await requestClassicReplyFromHistory('');
+    }
+
+    async function requestClassicReplyFromHistory(customStatus) {
       const payloadHistory = chatHistory.map(m => ({ role: m.role, text: m.text }));
       const skipServerTts = (!ttsEnabled || ttsSource === 'device');
       const tm = getActiveTextModelName();
       setChatBusy(true);
-      setChatStatus(chatMode === 'wife' ? `❤️ 老婆正透過 ${tm} 回覆長長一段...` : `⏳ ${tm} 思考並核對帳本中...`, '');
+      setChatStatus(customStatus || (chatMode === 'wife' ? `❤️ 老婆正透過 ${tm} 回覆長長一段...` : `⏳ ${tm} 思考並核對帳本中...`), '');
       try {
         const res = await callGas('chatWithDiaryAI', { chatHistory: payloadHistory, mode: chatMode, skipServerTts: skipServerTts });
         chatHistory.push({ role: 'model', text: res.reply }); saveDraftLocal(); renderChatStream();
@@ -1797,19 +1598,17 @@
     async function runSaveConversation() {
       const payloadHistory = chatHistory.map(m => ({ role: m.role, text: m.text }));
       setChatBusy(true);
-      setChatStatus('⏳ 正在定位並由 Gemini 整理日記、記帳與願望清單...', '');
+      setChatStatus('⏳ 正在定位並由 Gemini 整理日記與記帳...', '');
       try {
         const loc = await getLocationForSave();
         const res = await callGas('saveConversationToDiary', { chatHistory: payloadHistory, location: loc });
         const n = (res.entries || []).length;
         const cats = (res.entries || []).map(e => `${e.category}(${e.mood})`).join('、');
         const expCount = (res.expenses || []).length;
-        const wishCount = (res.wishes || []).length;
 
         const parts = [];
         if (n > 0) parts.push(`日記 ${n} 篇：${cats}`);
         if (expCount > 0) parts.push(`💰 記帳 ${expCount} 筆（$${Number(res.expenseTotal || 0).toLocaleString()}）`);
-        if (wishCount > 0) parts.push(`🌟 願望 ${wishCount} 筆（點右上角🌟可上網查）`);
         if (res.locationLabel) parts.push(`📍 ${res.locationLabel}`);
 
         chatHistory = []; clearDraftLocal(); renderChatStream();
