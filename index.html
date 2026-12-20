@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="zh-Hant" data-version="v4.2">
+<html lang="zh-Hant" data-version="v4.3">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#faf7f2" />
-  <title>我的AI日記 v4.2</title>
+  <title>我的AI日記 v4.3</title>
   <link rel="icon" type="image/png" href="https://img.icons8.com/3d-fluency/96/journal.png" />
   <link rel="apple-touch-icon" href="https://img.icons8.com/3d-fluency/96/journal.png" />
   <style>
@@ -330,7 +330,7 @@
 
   <div class="app">
     <header>
-      <h1>📔 我的AI日記 <span class="ver-tag">v4.2</span></h1>
+      <h1>📔 我的AI日記 <span class="ver-tag">v4.3</span></h1>
       <div class="header-right">
         <span class="stat-pill" id="headerStats">尚未連線</span>
         <button class="ledger-btn" onclick="openLedgerModal()">💰 帳本</button>
@@ -359,7 +359,7 @@
           </button>
           <button type="button" class="engine-btn" id="btnEngineLive" onclick="switchEngineMode('live')">
             <span>📞 Live 即時電話</span>
-            <small>靜音/腰斬自動秒切備援</small>
+            <small>溫柔不誤斷・無聲自動備援</small>
           </button>
         </div>
 
@@ -969,7 +969,7 @@
       const toolLabel = document.getElementById('toolbarLabel');
       toolLabel.textContent = isWife ? '關閉「朗讀」即為純文字快聊' : '亦可隨時打字／注音或按鍵盤 🎙️';
       toolLabel.style.color = isWife ? '#9f1239' : '#78350f';
-      document.getElementById('wifeStyleHint').textContent = styleCount > 0 ? `💌 已同步試算表「語氣範本」共 ${styleCount} 筆真實口吻（隨時改試算表立刻生效）` : '💌 老婆模式已就緒：可於試算表「語氣範本」分頁貼上真實對話';
+      document.getElementById('wifeStyleHint').textContent = styleCount > 0 ? `💌 已同步試算表「語氣範本」共 ${styleCount} 筆（Live 自動走溫柔日常語氣，2.5 完整載入）` : '💌 老婆模式已就緒：可於試算表「語氣範本」分頁貼上真實對話';
       updateTurnButtonVisual(); updateClassicUi();
     }
 
@@ -1016,9 +1016,14 @@
       return json.data;
     }
 
-    // ===== Gemini Live 即時語音引擎（三層偵測：斷線 / 靜音 / 腰斬 自動秒切 2.5 文字 API） =====
+    // ===== Gemini Live 即時語音引擎（不誤切正常語音・真正靜音或斷線才自動秒切 2.5） =====
 
     function isAudioPlayingNow() { return Boolean(playCtx && nextPlayTime > 0 && playCtx.currentTime < (nextPlayTime + 0.15)); }
+
+    function hasPendingUserSpeech() {
+      if (liveUserBuf.trim().length > 0) return true;
+      return (chatHistory.length > 0 && chatHistory[chatHistory.length - 1].role === 'user');
+    }
 
     function setLiveUi(active, statusLabel) {
       document.getElementById('liveDot').classList.toggle('on', active);
@@ -1044,7 +1049,7 @@
     function openUserTurn() {
       if (!liveActive || !liveReady || !liveWs || liveWs.readyState !== WebSocket.OPEN) return;
       if (replyWatchdogTimer) { clearTimeout(replyWatchdogTimer); replyWatchdogTimer = null; }
-      finishingTurn = false; waitingForAiReply = false; liveAiGenerating = false; userTurnOpen = true;
+      finishingTurn = false; waitingForAiReply = false; liveAiGenerating = false; userTurnOpen = true; liveAudioChunksInTurn = 0;
       if (turnMode === 'manual') { try { liveWs.send(JSON.stringify({ realtimeInput: { activityStart: {} } })); } catch (e) {} }
       const isWife = (chatMode === 'wife');
       setLiveUi(true, turnMode === 'manual' ? (isWife ? '❤️ 輪到你說了（講完按下方大按鈕）' : '🟢 輪到你說了（講完按下方大按鈕）') : (isWife ? '❤️ 聆聽中，直接開口說話即可' : '🟢 聆聽中，直接開口說話即可'));
@@ -1073,8 +1078,13 @@
         replyWatchdogTimer = setTimeout(() => {
           replyWatchdogTimer = null;
           if (!liveActive || !waitingForAiReply) return;
-          fallbackLiveToClassic('Live 無回應或遭審核靜音');
-        }, 6000);
+          if (hasPendingUserSpeech()) {
+            fallbackLiveToClassic('Live 無回應或遭審核靜音', true);
+          } else {
+            setChatStatus('⚠️ 剛才好像沒收到明顯聲音，已重新開麥，請再說一次喔', '');
+            openUserTurn();
+          }
+        }, 9000);
       }, 150);
     }
 
@@ -1097,16 +1107,16 @@
       }, remainMs);
     }
 
-    function fallbackLiveToClassic(reasonText) {
+    function fallbackLiveToClassic(reasonText, dropIncompleteAi) {
       if (!liveActive) return;
       liveUserInitiatedClose = true;
-      cleanupLiveResources(true);
+      cleanupLiveResources(Boolean(dropIncompleteAi));
       engineMode = 'classic';
       connConfig.engineMode = 'classic';
       saveLocalConnPrefs();
       applyEngineModeUi();
       const tm = getActiveTextModelName();
-      if (chatHistory.length > 0 && chatHistory[chatHistory.length - 1].role === 'user') {
+      if (dropIncompleteAi && chatHistory.length > 0 && chatHistory[chatHistory.length - 1].role === 'user') {
         if (ttsEnabled) unlockAudioPlayer();
         requestClassicReplyFromHistory(`⚡ ${reasonText}，已秒切 ${tm} 接手完整回答...`);
       } else {
@@ -1122,7 +1132,7 @@
 
       const btn = document.getElementById('btnStartLive'); btn.disabled = true;
       const isWife = (chatMode === 'wife');
-      setLiveUi(false, isWife ? '⏳ 正在載入老婆語氣範本與記憶...' : '⏳ 正在同步最新日記記憶與記帳帳本...');
+      setLiveUi(false, isWife ? '⏳ 正在載入老婆溫柔語氣與記憶...' : '⏳ 正在同步最新日記記憶與記帳帳本...');
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         playCtx = new AudioCtx({ sampleRate: 24000 });
@@ -1192,11 +1202,9 @@
                 if (replyWatchdogTimer) { clearTimeout(replyWatchdogTimer); replyWatchdogTimer = null; }
                 liveAiGenerating = false; waitingForAiReply = false;
                 if (!ignoreIncomingAiAudio) {
-                  const aiTxt = liveAiBuf.trim();
-                  const cutMidSentence = aiTxt.length > 0 && !/[。！？!?~～…\n」』]$/.test(aiTxt);
-                  const noAudioAtAll = liveAudioChunksInTurn === 0;
-                  if (noAudioAtAll || cutMidSentence) {
-                    fallbackLiveToClassic(noAudioAtAll ? 'Live 遭審核靜音' : 'Live 回答遭腰斬');
+                  // 只有在完全沒發出任何聲音（遭審核靜音）且使用者剛有說話時才秒切 2.5，絕不打斷正常播放的語音
+                  if (liveAudioChunksInTurn === 0 && hasPendingUserSpeech()) {
+                    fallbackLiveToClassic('Live 遭審核靜音', true);
                     return;
                   }
                   commitLiveBuffers(false);
@@ -1214,8 +1222,9 @@
             cleanupLiveResources(false);
             return;
           }
+          const interruptedMidReply = waitingForAiReply || liveAiGenerating;
           const codeNote = `Live 斷線（代碼 ${ev.code}${ev.reason ? '：' + ev.reason : ''}）`;
-          fallbackLiveToClassic(codeNote);
+          fallbackLiveToClassic(codeNote, interruptedMidReply);
         };
       } catch (err) {
         cleanupLiveResources(false);
