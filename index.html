@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="zh-Hant" data-version="v4.5">
+<html lang="zh-Hant" data-version="v4.6">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#faf7f2" />
-  <title>我的AI日記 v4.5</title>
+  <title>我的AI日記 v4.6</title>
   <link rel="icon" type="image/png" href="https://img.icons8.com/3d-fluency/96/journal.png" />
   <link rel="apple-touch-icon" href="https://img.icons8.com/3d-fluency/96/journal.png" />
   <style>
@@ -185,6 +185,8 @@
     .turn-chip:disabled { opacity: 0.55; cursor: not-allowed; }
     .wife-mode .turn-chip { border-color: #fda4af; background: #ffe4e6; color: var(--wife-deep); }
     .turn-chip.auto-mode { background: #ffffff; color: var(--muted); border-color: var(--border); }
+    .turn-chip.rate-chip { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
+    .wife-mode .turn-chip.rate-chip { background: #ffffff; border-color: #fda4af; color: var(--wife-deep); }
     .live-turn-hint {
       margin-top: 7px; font-size: 0.74rem; color: #065f46; line-height: 1.4;
       background: rgba(255, 255, 255, 0.65); padding: 4px 8px; border-radius: 7px;
@@ -355,7 +357,7 @@
 
   <div class="app">
     <header>
-      <h1>📔 我的AI日記 <span class="ver-tag">v4.5</span></h1>
+      <h1>📔 我的AI日記 <span class="ver-tag">v4.6</span></h1>
       <div class="header-right">
         <span class="stat-pill" id="headerStats">尚未連線</span>
         <button class="ledger-btn" onclick="openLedgerModal()">💰 帳本</button>
@@ -399,6 +401,7 @@
             <div class="classic-title" id="classicTitle">💬 gemini-2.5-flash 文字 API</div>
             <div class="classic-controls">
               <button type="button" class="turn-chip" id="btnTtsSource" onclick="toggleTtsSource()">☁️ 雲端女聲</button>
+              <button type="button" class="turn-chip rate-chip" id="btnTtsRate" onclick="cycleTtsRate()">⏩ 語速 1.25x</button>
               <button type="button" class="turn-chip" id="btnClassicAutoSend" onclick="toggleClassicAutoSend()">🚀 停止即送出：開</button>
             </div>
           </div>
@@ -631,13 +634,15 @@
     const DRAFT_STORAGE_KEY = 'mick_ai_diary_draft_v2';
     const PIE_COLORS = ['#0f766e', '#d97706', '#e11d48', '#2563eb', '#7c3aed', '#16a34a', '#ea580c', '#0891b2', '#db2777', '#65a30d'];
     const MAX_TURN_SAMPLES = 16000 * 20;
+    const TTS_RATES = [1.0, 1.15, 1.25, 1.35, 1.5];
+    const SILENT_WAV_URI = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
 
     const itemMap = {};
     let connConfig = {
       gasUrl: '', token: '', voice: 'Aoede',
       mode: 'diary', turnMode: 'manual',
       engineMode: 'classic', classicAutoSend: true,
-      ttsSource: 'cloud', gpsEnabled: true
+      ttsSource: 'cloud', ttsRate: 1.25, gpsEnabled: true
     };
     let appConfig = {
       categories: [], categoriesText: '', expenseCategoriesText: '',
@@ -650,6 +655,7 @@
     let turnMode = 'manual';
     let classicAutoSend = true;
     let ttsSource = 'cloud';
+    let ttsRate = 1.25;
     let gpsEnabled = true;
     let styleCount = 0;
 
@@ -665,6 +671,13 @@
     let playSessionId = 0;
     let ttsAudioCtx = null;
     let ttsBufferSource = null;
+    let ttsAudioEl = null;
+    let ttsAudioElUnlocked = false;
+    let ttsObjectUrl = null;
+    let cachedZhVoice = null;
+    let speechUnlocked = false;
+    let speechStartTimer = null;
+    let speechStartWatchdog = null;
     let editingRow = null;
     let lastSearchMode = null;
 
@@ -695,8 +708,20 @@
       updateTurnModeUi();
       updateClassicAutoSendUi();
       updateTtsSourceUi();
+      updateTtsRateUi();
       updateGpsUi();
       renderChatStream();
+
+      if ('speechSynthesis' in window) {
+        try {
+          pickBestZhVoice();
+          if (typeof window.speechSynthesis.addEventListener === 'function') {
+            window.speechSynthesis.addEventListener('voiceschanged', () => { pickBestZhVoice(); });
+          } else {
+            window.speechSynthesis.onvoiceschanged = () => { pickBestZhVoice(); };
+          }
+        } catch (e) {}
+      }
 
       if (connConfig.gasUrl && connConfig.token) loadInit();
       else openSettings();
@@ -873,10 +898,42 @@
       }
     }
 
-    // ===== 雙角色 × 雙 API 引擎 × 音色來源 =====
+    // ===== 雙角色 × 雙 API 引擎 × 音色來源 × 語速 =====
+
+    function formatRateLabel(r) { return Number.isInteger(r) ? r.toFixed(1) + 'x' : r + 'x'; }
+
+    function cycleTtsRate() {
+      const idx = TTS_RATES.indexOf(ttsRate);
+      ttsRate = TTS_RATES[(idx + 1) % TTS_RATES.length];
+      connConfig.ttsRate = ttsRate;
+      saveLocalConnPrefs();
+      updateTtsRateUi();
+      if (ttsAudioEl && isTtsPlaying && !ttsAudioEl.paused) {
+        try { ttsAudioEl.playbackRate = ttsRate; } catch (e) {}
+      }
+      setChatStatus(`⏩ 語速已切換為 ${formatRateLabel(ttsRate)}（雲端／手機女聲同步生效）`, 'ok');
+    }
+
+    function updateTtsRateUi() {
+      const btn = document.getElementById('btnTtsRate');
+      if (btn) btn.textContent = `⏩ 語速 ${formatRateLabel(ttsRate)}`;
+    }
 
     function getActiveTextModelName() { return String(appConfig.textModel || 'gemini-2.5-flash').trim(); }
-    function toggleTtsSource() { ttsSource = (ttsSource === 'cloud') ? 'device' : 'cloud'; connConfig.ttsSource = ttsSource; saveLocalConnPrefs(); updateTtsSourceUi(); setChatStatus(ttsSource === 'cloud' ? '☁️ 已切換「雲端女聲」' : '📱 已切換「手機女聲」', 'ok'); }
+
+    function toggleTtsSource() {
+      ttsSource = (ttsSource === 'cloud') ? 'device' : 'cloud';
+      connConfig.ttsSource = ttsSource;
+      saveLocalConnPrefs();
+      updateTtsSourceUi();
+      if (ttsSource === 'device') {
+        const v = pickBestZhVoice();
+        setChatStatus(v ? `📱 已切換「手機女聲」（${v.name}）` : '📱 已切換「手機女聲」（未偵測到中文語音，若無聲將自動改用雲端女聲）', 'ok');
+      } else {
+        setChatStatus(`☁️ 已切換「雲端女聲」（語速 ${formatRateLabel(ttsRate)}）`, 'ok');
+      }
+    }
+
     function updateTtsSourceUi() { const btn = document.getElementById('btnTtsSource'); if (!btn) return; btn.textContent = (ttsSource === 'cloud') ? '☁️ 雲端女聲' : '📱 手機女聲'; btn.classList.toggle('auto-mode', ttsSource !== 'cloud'); }
 
     function switchEngineMode(newEngine) {
@@ -932,7 +989,12 @@
       triggerBackgroundGps(false);
       if (classicBusy) return;
       if (isTtsPlaying) { stopAllAudio(); startClassicRecognition(); return; }
-      if (classicListening) finishClassicRecognitionAndDeliver(); else startClassicRecognition();
+      if (classicListening) {
+        if (ttsEnabled && ttsSource === 'device') unlockSpeechSynthesis();
+        finishClassicRecognitionAndDeliver();
+      } else {
+        startClassicRecognition();
+      }
     }
 
     function startClassicRecognition() {
@@ -1053,9 +1115,12 @@
         connConfig.engineMode = (parsed.engineMode === 'live') ? 'live' : 'classic';
         connConfig.classicAutoSend = (parsed.classicAutoSend !== false);
         connConfig.ttsSource = (parsed.ttsSource === 'device') ? 'device' : 'cloud';
+        const r = Number(parsed.ttsRate);
+        connConfig.ttsRate = (!isNaN(r) && TTS_RATES.includes(r)) ? r : 1.25;
         connConfig.gpsEnabled = (parsed.gpsEnabled !== false);
         chatMode = connConfig.mode; turnMode = connConfig.turnMode; engineMode = connConfig.engineMode;
-        classicAutoSend = connConfig.classicAutoSend; ttsSource = connConfig.ttsSource; gpsEnabled = connConfig.gpsEnabled;
+        classicAutoSend = connConfig.classicAutoSend; ttsSource = connConfig.ttsSource;
+        ttsRate = connConfig.ttsRate; gpsEnabled = connConfig.gpsEnabled;
         const vs = document.getElementById('liveVoiceSelect'); if (vs && connConfig.voice) vs.value = connConfig.voice;
       } catch (e) {}
     }
@@ -1063,7 +1128,8 @@
     function saveLocalConnPrefs() {
       const vs = document.getElementById('liveVoiceSelect'); if (vs) connConfig.voice = vs.value;
       connConfig.mode = chatMode; connConfig.turnMode = turnMode; connConfig.engineMode = engineMode;
-      connConfig.classicAutoSend = classicAutoSend; connConfig.ttsSource = ttsSource; connConfig.gpsEnabled = gpsEnabled;
+      connConfig.classicAutoSend = classicAutoSend; connConfig.ttsSource = ttsSource;
+      connConfig.ttsRate = ttsRate; connConfig.gpsEnabled = gpsEnabled;
       try { localStorage.setItem(CONN_STORAGE_KEY, JSON.stringify(connConfig)); } catch (e) {}
     }
 
@@ -1080,7 +1146,7 @@
       return json.data;
     }
 
-    // ===== Gemini Live 即時語音引擎（修正 micCtx 暫停＋即時診斷列＋5 秒必切＋音訊轉文字備援） =====
+    // ===== Gemini Live 即時語音引擎 =====
 
     function isAudioPlayingNow() { return Boolean(playCtx && nextPlayTime > 0 && playCtx.currentTime < (nextPlayTime + 0.15)); }
 
@@ -1377,7 +1443,6 @@
       setLiveUi(false, isWife ? '⏳ 正在載入老婆溫柔語氣與記憶...' : '⏳ 正在同步最新日記記憶與記帳帳本...');
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        // 兩個 AudioContext 都直接在點擊手勢內建立並喚醒，避免 Android Chrome 把 micCtx 暫停
         playCtx = new AudioCtx({ sampleRate: 24000 });
         if (playCtx.state === 'suspended') await playCtx.resume();
         micCtx = new AudioCtx();
@@ -1675,7 +1740,7 @@
       else setChatStatus('📞 已掛斷，上方逐字稿已保留，可繼續聊或按「📖 聊完存日記」', '');
     }
 
-    // ===== 防休眠、草稿與音訊 =====
+    // ===== 防休眠、草稿與音訊（支援變速不變調＋手機女聲防吞音與自動備援） =====
 
     function toggleWakeLock() {
       wakeLockEnabled = !wakeLockEnabled;
@@ -1732,6 +1797,52 @@
       });
     }
 
+    function ensureTtsAudioEl() {
+      if (!ttsAudioEl) {
+        ttsAudioEl = new Audio();
+        ttsAudioEl.preload = 'auto';
+        ttsAudioEl.playsInline = true;
+      }
+      return ttsAudioEl;
+    }
+
+    function clearTtsObjectUrl() {
+      if (ttsObjectUrl) {
+        try { URL.revokeObjectURL(ttsObjectUrl); } catch (e) {}
+        ttsObjectUrl = null;
+      }
+    }
+
+    function audioBufferToWavBlob(audioBuffer) {
+      const numChannels = 1;
+      const sampleRate = audioBuffer.sampleRate;
+      const samples = audioBuffer.getChannelData(0);
+      const byteLength = samples.length * 2;
+      const buffer = new ArrayBuffer(44 + byteLength);
+      const view = new DataView(buffer);
+      function writeStr(off, s) { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); }
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + byteLength, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, numChannels, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * numChannels * 2, true);
+      view.setUint16(32, numChannels * 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, byteLength, true);
+      let offset = 44;
+      for (let i = 0; i < samples.length; i++) {
+        const s = Math.max(-1, Math.min(1, samples[i]));
+        view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+        offset += 2;
+      }
+      return new Blob([buffer], { type: 'audio/wav' });
+    }
+
     function unlockAudioPlayer() {
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -1740,12 +1851,76 @@
         const buf = ttsAudioCtx.createBuffer(1, 1, 22050);
         const src = ttsAudioCtx.createBufferSource(); src.buffer = buf; src.connect(ttsAudioCtx.destination); src.start(0);
       } catch (e) {}
+      try {
+        if (!isTtsPlaying && !ttsAudioElUnlocked) {
+          const el = ensureTtsAudioEl();
+          el.src = SILENT_WAV_URI;
+          el.volume = 0.01;
+          const p = el.play();
+          if (p && typeof p.then === 'function') {
+            p.then(() => { ttsAudioElUnlocked = true; el.volume = 1; }).catch(() => { el.volume = 1; });
+          } else {
+            ttsAudioElUnlocked = true; el.volume = 1;
+          }
+        }
+      } catch (e) {}
+    }
+
+    function unlockSpeechSynthesis() {
+      if (!('speechSynthesis' in window) || speechUnlocked) return;
+      try {
+        window.speechSynthesis.getVoices();
+        if (typeof window.speechSynthesis.resume === 'function') window.speechSynthesis.resume();
+        const u = new SpeechSynthesisUtterance(' ');
+        u.volume = 0;
+        u.rate = 1;
+        u.lang = 'zh-TW';
+        window.speechSynthesis.speak(u);
+        speechUnlocked = true;
+      } catch (e) {}
+    }
+
+    function pickBestZhVoice() {
+      if (!('speechSynthesis' in window)) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      if (voices.length === 0) return cachedZhVoice;
+      const femaleRe = /(female|woman|女|hsiao|xiaoxiao|yating|meijia|zhiyu|tingting|sin-ji|hanhan)/i;
+      const twVoices = voices.filter(v => /^(zh[-_]tw|cmn[-_]hant[-_]tw|cmn[-_]tw)/i.test(String(v.lang || '')));
+      const zhHant = voices.filter(v => /^(zh[-_]hk|cmn[-_]hant)/i.test(String(v.lang || '')));
+      const anyZh = voices.filter(v => /^zh/i.test(String(v.lang || '')) || /^cmn/i.test(String(v.lang || '')));
+      const chosen =
+        twVoices.find(v => femaleRe.test(v.name || '')) ||
+        twVoices.find(v => v.localService) ||
+        twVoices[0] ||
+        zhHant.find(v => femaleRe.test(v.name || '')) ||
+        zhHant[0] ||
+        anyZh.find(v => femaleRe.test(v.name || '')) ||
+        anyZh[0] || null;
+      cachedZhVoice = chosen;
+      return chosen;
     }
 
     function stopAllAudio() {
       playSessionId++; isTtsPlaying = false;
+      if (speechStartTimer) { clearTimeout(speechStartTimer); speechStartTimer = null; }
+      if (speechStartWatchdog) { clearTimeout(speechStartWatchdog); speechStartWatchdog = null; }
       if (ttsBufferSource) { try { ttsBufferSource.onended = null; ttsBufferSource.stop(); ttsBufferSource.disconnect(); } catch (e) {} ttsBufferSource = null; }
-      if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+      if (ttsAudioEl) {
+        try {
+          ttsAudioEl.onended = null;
+          ttsAudioEl.onerror = null;
+          ttsAudioEl.onplaying = null;
+          ttsAudioEl.pause();
+        } catch (e) {}
+      }
+      clearTtsObjectUrl();
+      if ('speechSynthesis' in window) {
+        try {
+          if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+            window.speechSynthesis.cancel();
+          }
+        } catch (e) {}
+      }
       updateClassicUi();
     }
 
@@ -1754,55 +1929,252 @@
       const btn = document.getElementById('btnTtsToggle');
       btn.textContent = ttsEnabled ? '🔊 朗讀：開' : '🔇 朗讀：關';
       btn.classList.toggle('muted', !ttsEnabled);
-      if (ttsEnabled) { unlockAudioPlayer(); speakWithWebSpeech('語音朗讀已開啟'); } else stopAllAudio();
+      if (ttsEnabled) {
+        unlockAudioPlayer();
+        if (ttsSource === 'device') speakWithWebSpeech('語音朗讀已開啟', false);
+        else setChatStatus('🔊 語音朗讀已開啟', 'ok');
+      } else {
+        stopAllAudio();
+      }
     }
 
     function base64ToBytes(b64) { const bin = atob(b64); const out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; }
 
     async function playAudioChunks(chunks, fallbackText, force, totalChunksExpected) {
       if (!ttsEnabled && !force) return;
-      stopAllAudio();
-      if (ttsSource === 'device' && !force) { speakWithWebSpeech(fallbackText); return; }
+      if (ttsSource === 'device' && !force) {
+        speakWithWebSpeech(fallbackText, true);
+        return;
+      }
       const expected = Number(totalChunksExpected || (chunks ? chunks.length : 0));
-      if (!chunks || chunks.length === 0 || (expected > 0 && chunks.length < expected)) { speakWithWebSpeech(fallbackText); return; }
+      if (!chunks || chunks.length === 0 || (expected > 0 && chunks.length < expected)) {
+        speakWithWebSpeech(fallbackText, false);
+        return;
+      }
+      await playCloudAudioChunks(chunks, fallbackText);
+    }
+
+    async function playCloudAudioChunks(chunks, fallbackText) {
+      stopAllAudio();
       const currentSession = ++playSessionId;
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!ttsAudioCtx) ttsAudioCtx = new AudioCtx();
         if (ttsAudioCtx.state === 'suspended') await ttsAudioCtx.resume();
         const decodedBuffers = [];
-        for (let i = 0; i < chunks.length; i++) { if (currentSession !== playSessionId) return; decodedBuffers.push(await ttsAudioCtx.decodeAudioData(base64ToBytes(chunks[i]).buffer.slice(0))); }
+        for (let i = 0; i < chunks.length; i++) {
+          if (currentSession !== playSessionId) return;
+          decodedBuffers.push(await ttsAudioCtx.decodeAudioData(base64ToBytes(chunks[i]).buffer.slice(0)));
+        }
         if (currentSession !== playSessionId || decodedBuffers.length === 0) return;
         const sampleRate = decodedBuffers[0].sampleRate;
-        if (!decodedBuffers.every(b => b.sampleRate === sampleRate)) { speakWithWebSpeech(fallbackText); return; }
+        if (!decodedBuffers.every(b => b.sampleRate === sampleRate)) {
+          speakWithWebSpeech(fallbackText, false);
+          return;
+        }
         const totalLength = decodedBuffers.reduce((sum, b) => sum + b.length, 0);
         const mergedBuffer = ttsAudioCtx.createBuffer(1, totalLength, sampleRate);
         const outChannel = mergedBuffer.getChannelData(0);
         let offset = 0;
-        for (let i = 0; i < decodedBuffers.length; i++) { const ch = decodedBuffers[i].getChannelData(0); outChannel.set(ch, offset); offset += ch.length; }
-        const src = ttsAudioCtx.createBufferSource(); src.buffer = mergedBuffer; src.connect(ttsAudioCtx.destination);
-        ttsBufferSource = src; isTtsPlaying = true; updateClassicUi();
-        src.onended = () => { if (currentSession !== playSessionId) return; ttsBufferSource = null; isTtsPlaying = false; updateClassicUi(); };
-        src.start(0);
-      } catch (e) { if (currentSession !== playSessionId) return; ttsBufferSource = null; isTtsPlaying = false; updateClassicUi(); speakWithWebSpeech(fallbackText); }
+        for (let i = 0; i < decodedBuffers.length; i++) {
+          const ch = decodedBuffers[i].getChannelData(0);
+          outChannel.set(ch, offset);
+          offset += ch.length;
+        }
+
+        // 優先使用支援 preservesPitch（加速不變調）的 <audio> 播放合併後的無縫 WAV
+        try {
+          const wavBlob = audioBufferToWavBlob(mergedBuffer);
+          clearTtsObjectUrl();
+          ttsObjectUrl = URL.createObjectURL(wavBlob);
+          const el = ensureTtsAudioEl();
+          el.src = ttsObjectUrl;
+          el.volume = 1;
+          if ('preservesPitch' in el) el.preservesPitch = true;
+          if ('mozPreservesPitch' in el) el.mozPreservesPitch = true;
+          if ('webkitPreservesPitch' in el) el.webkitPreservesPitch = true;
+          el.defaultPlaybackRate = ttsRate;
+          el.playbackRate = ttsRate;
+          el.onplaying = () => {
+            if (currentSession !== playSessionId) return;
+            try { el.playbackRate = ttsRate; } catch (e) {}
+          };
+          el.onended = () => {
+            if (currentSession !== playSessionId) return;
+            clearTtsObjectUrl();
+            isTtsPlaying = false;
+            updateClassicUi();
+          };
+          el.onerror = () => {
+            if (currentSession !== playSessionId) return;
+            clearTtsObjectUrl();
+            isTtsPlaying = false;
+            updateClassicUi();
+            playViaAudioBufferFallback(mergedBuffer, currentSession);
+          };
+          isTtsPlaying = true;
+          updateClassicUi();
+          await el.play();
+          if (currentSession === playSessionId) {
+            ttsAudioElUnlocked = true;
+            try { el.playbackRate = ttsRate; } catch (e) {}
+          }
+          return;
+        } catch (elErr) {
+          clearTtsObjectUrl();
+          if (currentSession !== playSessionId) return;
+          playViaAudioBufferFallback(mergedBuffer, currentSession);
+        }
+      } catch (e) {
+        if (currentSession !== playSessionId) return;
+        ttsBufferSource = null; isTtsPlaying = false; updateClassicUi();
+        speakWithWebSpeech(fallbackText, false);
+      }
     }
 
-    function speakWithWebSpeech(text) {
-      if (!('speechSynthesis' in window) || !text) return;
-      const clean = String(text).replace(/[*#`_~]/g, '').trim(); if (!clean) return;
+    function playViaAudioBufferFallback(mergedBuffer, currentSession) {
+      if (currentSession !== playSessionId || !ttsAudioCtx) return;
       try {
-        window.speechSynthesis.cancel();
-        const sentences = clean.match(/[^。！？；，\n]+[。！？；，]?/g) || [clean];
-        const currentSession = ++playSessionId; let idx = 0; isTtsPlaying = true; updateClassicUi();
-        function speakNext() {
-          if (currentSession !== playSessionId || idx >= sentences.length) { if (currentSession === playSessionId) { isTtsPlaying = false; updateClassicUi(); } return; }
-          const utter = new SpeechSynthesisUtterance(sentences[idx]); utter.lang = 'zh-TW'; utter.rate = 1.02;
-          utter.onend = () => { idx++; speakNext(); };
-          utter.onerror = () => { if (currentSession === playSessionId) { isTtsPlaying = false; updateClassicUi(); } };
-          window._activeUtter = utter; window.speechSynthesis.speak(utter);
+        const src = ttsAudioCtx.createBufferSource();
+        src.buffer = mergedBuffer;
+        src.playbackRate.value = Math.min(ttsRate, 1.2);
+        src.connect(ttsAudioCtx.destination);
+        ttsBufferSource = src; isTtsPlaying = true; updateClassicUi();
+        src.onended = () => {
+          if (currentSession !== playSessionId) return;
+          ttsBufferSource = null; isTtsPlaying = false; updateClassicUi();
+        };
+        src.start(0);
+      } catch (e) {
+        if (currentSession !== playSessionId) return;
+        ttsBufferSource = null; isTtsPlaying = false; updateClassicUi();
+      }
+    }
+
+    function splitForSpeech(clean) {
+      const raw = clean.match(/[^。！？；，\n]+[。！？；，]?/g) || [clean];
+      const out = [];
+      raw.forEach(seg => {
+        const s = seg.trim();
+        if (!s) return;
+        if (s.length <= 50) out.push(s);
+        else { for (let i = 0; i < s.length; i += 50) out.push(s.slice(i, i + 50)); }
+      });
+      return out;
+    }
+
+    async function fallbackDeviceTtsToCloud(text, reason) {
+      showEngineNotice(`⚠️ ${reason}，已自動改用「☁️ 雲端女聲」幫你唸出來（想用手機女聲請檢查手機「設定」搜尋「文字轉語音」）`, false);
+      try {
+        setChatStatus('☁️ 手機女聲無回應，改用雲端女聲合成中...', '');
+        const res = await callGas('getTtsAudio', { text: text });
+        setChatStatus('', '');
+        if (res && Array.isArray(res.audioChunks) && res.audioChunks.length > 0) {
+          await playCloudAudioChunks(res.audioChunks, text);
+        } else {
+          showEngineNotice('⚠️ 手機女聲無回應，且雲端語音合成暫時失敗', true);
         }
-        speakNext();
-      } catch (e) { isTtsPlaying = false; updateClassicUi(); }
+      } catch (e) {
+        setChatStatus('', '');
+        showEngineNotice(`⚠️ 手機女聲無回應，備援雲端語音也失敗（${e.message || e}）`, true);
+      }
+    }
+
+    function speakWithWebSpeech(text, allowCloudFallback) {
+      const clean = String(text || '').replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, '').replace(/[*#`_~]/g, '').trim();
+      if (!clean) return;
+      if (!('speechSynthesis' in window)) {
+        if (allowCloudFallback) fallbackDeviceTtsToCloud(clean, '此瀏覽器不支援手機內建語音');
+        else showEngineNotice('⚠️ 此瀏覽器不支援手機內建語音，請切換回「☁️ 雲端女聲」', true);
+        return;
+      }
+
+      const wasBusy = Boolean(window.speechSynthesis.speaking || window.speechSynthesis.pending);
+      stopAllAudio();
+      const currentSession = ++playSessionId;
+      const sentences = splitForSpeech(clean);
+      isTtsPlaying = true;
+      updateClassicUi();
+
+      const doStart = () => {
+        if (currentSession !== playSessionId) return;
+        try {
+          if (typeof window.speechSynthesis.resume === 'function') window.speechSynthesis.resume();
+          const voice = pickBestZhVoice();
+          let idx = 0;
+          let firstStarted = false;
+
+          speechStartWatchdog = setTimeout(() => {
+            speechStartWatchdog = null;
+            if (currentSession !== playSessionId || firstStarted) return;
+            try { window.speechSynthesis.cancel(); } catch (e) {}
+            isTtsPlaying = false;
+            updateClassicUi();
+            if (allowCloudFallback) {
+              fallbackDeviceTtsToCloud(clean, '手機女聲逾時無聲音');
+            } else {
+              showEngineNotice('⚠️ 手機女聲無回應，請檢查手機「設定」搜尋「文字轉語音」是否已啟用中文語音，或切換「☁️ 雲端女聲」', true);
+            }
+          }, 2000);
+
+          function speakNext() {
+            if (currentSession !== playSessionId || idx >= sentences.length) {
+              if (currentSession === playSessionId) {
+                if (speechStartWatchdog) { clearTimeout(speechStartWatchdog); speechStartWatchdog = null; }
+                isTtsPlaying = false;
+                updateClassicUi();
+              }
+              return;
+            }
+            const utter = new SpeechSynthesisUtterance(sentences[idx]);
+            utter.lang = (voice && voice.lang) ? voice.lang : 'zh-TW';
+            if (voice) utter.voice = voice;
+            utter.rate = ttsRate;
+            utter.volume = 1;
+            utter.onstart = () => {
+              if (currentSession !== playSessionId) return;
+              firstStarted = true;
+              if (speechStartWatchdog) { clearTimeout(speechStartWatchdog); speechStartWatchdog = null; }
+            };
+            utter.onend = () => {
+              if (currentSession !== playSessionId) return;
+              idx++;
+              speakNext();
+            };
+            utter.onerror = (ev) => {
+              if (currentSession !== playSessionId) return;
+              const errCode = (ev && ev.error) ? String(ev.error) : '';
+              if (errCode === 'canceled' || errCode === 'interrupted') return;
+              if (speechStartWatchdog) { clearTimeout(speechStartWatchdog); speechStartWatchdog = null; }
+              isTtsPlaying = false;
+              updateClassicUi();
+              if (!firstStarted && allowCloudFallback) {
+                fallbackDeviceTtsToCloud(clean, '手機女聲錯誤（' + (errCode || '未知') + '）');
+              } else if (!firstStarted) {
+                showEngineNotice('⚠️ 手機女聲播放失敗（' + (errCode || '未知') + '），建議改用「☁️ 雲端女聲」', true);
+              }
+            };
+            window._activeUtter = utter;
+            window.speechSynthesis.speak(utter);
+            if (window.speechSynthesis.paused && typeof window.speechSynthesis.resume === 'function') {
+              window.speechSynthesis.resume();
+            }
+          }
+          speakNext();
+        } catch (e) {
+          if (currentSession !== playSessionId) return;
+          if (speechStartWatchdog) { clearTimeout(speechStartWatchdog); speechStartWatchdog = null; }
+          isTtsPlaying = false;
+          updateClassicUi();
+          if (allowCloudFallback) fallbackDeviceTtsToCloud(clean, '手機女聲啟動失敗');
+        }
+      };
+
+      if (wasBusy) {
+        speechStartTimer = setTimeout(() => { speechStartTimer = null; doStart(); }, 100);
+      } else {
+        doStart();
+      }
     }
 
     function setChatStatus(msg, type) { const el = document.getElementById('chatStatus'); el.textContent = msg; el.className = 'status-msg' + (type ? ' ' + type : ''); }
@@ -1825,9 +2197,16 @@
     async function speakBubble(idx) {
       unlockAudioPlayer();
       const text = idx === 0 ? getActiveGreeting() : (chatHistory[idx - 1] && chatHistory[idx - 1].text); if (!text) return;
-      if (ttsSource === 'device') { speakWithWebSpeech(text); return; }
-      try { setChatStatus('🔊 正在合成連續音軌...', ''); const res = await callGas('getTtsAudio', { text: text }); setChatStatus('', ''); playAudioChunks(res.audioChunks || [], text, true, res.totalChunks); }
-      catch (e) { setChatStatus('', ''); speakWithWebSpeech(text); }
+      if (ttsSource === 'device') {
+        speakWithWebSpeech(text, true);
+        return;
+      }
+      try {
+        setChatStatus('🔊 正在合成連續音軌...', '');
+        const res = await callGas('getTtsAudio', { text: text });
+        setChatStatus('', '');
+        playAudioChunks(res.audioChunks || [], text, true, res.totalChunks);
+      } catch (e) { setChatStatus('', ''); speakWithWebSpeech(text, false); }
     }
 
     function resetChat() {
@@ -1926,7 +2305,10 @@
       const inputEl = document.getElementById('chatInput');
       const text = inputEl.value.trim();
       if (!text) { setChatStatus('請先說些話或輸入文字喔', 'err'); return; }
-      if (ttsEnabled) unlockAudioPlayer();
+      if (ttsEnabled) {
+        unlockAudioPlayer();
+        if (ttsSource === 'device') unlockSpeechSynthesis();
+      }
       if (wakeLockEnabled) ensureWakeLockActive();
       triggerBackgroundGps(false);
       inputEl.value = ''; sendChatMessage(text);
